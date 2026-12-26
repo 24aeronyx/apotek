@@ -1,9 +1,17 @@
 window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8000";
 
 let masterObatKartuList = [];
-let filteredObatKartuList = [];
 let halamanObatKartu = 1;
-const UKURAN_HALAMAN_OBAT_KARTU = 12;
+let totalHalamanObatKartu = 1;
+let totalObatKartu = 0;
+const UKURAN_HALAMAN_OBAT_KARTU = 10;
+const UKURAN_HALAMAN_KARTU_STOK = 10;
+let ukuranObatKartu = UKURAN_HALAMAN_OBAT_KARTU;
+let ukuranKartuStok = UKURAN_HALAMAN_KARTU_STOK;
+let halamanKartuStok = 1;
+let totalHalamanKartuStok = 1;
+let totalKartuStok = 0;
+let timerCariObatKartu = null;
 
 function escKartuHtml(nilai) {
     return String(nilai ?? "")
@@ -31,18 +39,22 @@ function ambilStokMinimumObat(obat) {
     return Number.isFinite(num) ? num : 0;
 }
 
-function isiOpsiKategoriKartu(daftarObat) {
+async function isiOpsiKategoriKartu() {
     const select = document.getElementById("filterKategoriObatKartu");
     if (!select) return;
 
     const nilaiSebelumnya = select.value;
-    const kategoriUnik = [
-        ...new Set(
-            daftarObat
-                .map((m) => (m.kategori || "").trim())
-                .filter(Boolean)
-        ),
-    ].sort((a, b) => a.localeCompare(b, "id"));
+    let kategoriUnik = [];
+
+    try {
+        const res = await fetch(`${window.API_URL}/obat/kategori`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        kategoriUnik = Array.isArray(data) ? data.filter(Boolean) : [];
+    } catch (e) {
+        console.error("Gagal memuat daftar kategori obat:", e);
+        kategoriUnik = [];
+    }
 
     select.innerHTML = `<option value="">Semua Kategori</option>`;
     kategoriUnik.forEach((kat) => {
@@ -57,6 +69,20 @@ function isiOpsiKategoriKartu(daftarObat) {
     }
 }
 
+function sinkronUkuranObatKartu() {
+    const select = document.getElementById("ukuranObatKartu");
+    if (select && select.value !== String(ukuranObatKartu)) {
+        select.value = String(ukuranObatKartu);
+    }
+}
+
+window.gantiUkuranObatKartu = function (nilai) {
+    const ukuranBaru = Number(nilai) || 0;
+    if (!ukuranBaru || ukuranBaru === ukuranObatKartu) return;
+    ukuranObatKartu = ukuranBaru;
+    window.muatMasterObatKartu(1);
+};
+
 function renderListObatKartu() {
     const container = document.getElementById("listObatKartu");
     const badgeTotal = document.getElementById("totalObatKartuBadge");
@@ -68,23 +94,19 @@ function renderListObatKartu() {
     if (!container) return;
 
     if (badgeTotal) {
-        badgeTotal.textContent = `${filteredObatKartuList.length} item`;
+        badgeTotal.textContent = `${totalObatKartu} item`;
     }
 
-    const totalHalaman = Math.max(
-        1,
-        Math.ceil(filteredObatKartuList.length / UKURAN_HALAMAN_OBAT_KARTU)
-    );
-    if (halamanObatKartu > totalHalaman) halamanObatKartu = totalHalaman;
+    if (halamanObatKartu > totalHalamanObatKartu) halamanObatKartu = totalHalamanObatKartu;
     if (halamanObatKartu < 1) halamanObatKartu = 1;
 
     if (infoHal) {
-        infoHal.textContent = `Hal ${halamanObatKartu} / ${totalHalaman}`;
+        infoHal.textContent = `Hal ${halamanObatKartu} / ${totalHalamanObatKartu}`;
     }
     if (btnPrev) btnPrev.disabled = halamanObatKartu <= 1;
-    if (btnNext) btnNext.disabled = halamanObatKartu >= totalHalaman;
+    if (btnNext) btnNext.disabled = halamanObatKartu >= totalHalamanObatKartu;
 
-    if (filteredObatKartuList.length === 0) {
+    if (!Array.isArray(masterObatKartuList) || masterObatKartuList.length === 0) {
         container.innerHTML = `
             <div class="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
                 <i class="fa-solid fa-capsules mb-2 text-xl text-slate-300"></i>
@@ -94,10 +116,7 @@ function renderListObatKartu() {
         return;
     }
 
-    const start = (halamanObatKartu - 1) * UKURAN_HALAMAN_OBAT_KARTU;
-    const slice = filteredObatKartuList.slice(start, start + UKURAN_HALAMAN_OBAT_KARTU);
-
-    container.innerHTML = slice
+    container.innerHTML = masterObatKartuList
         .map((m) => {
             const isActive = selectedId === String(m.id);
             const stok = ambilTotalStokObat(m);
@@ -132,18 +151,43 @@ function renderListObatKartu() {
         .join("");
 }
 
-// Memuat data master obat saat halaman dibuka
-window.muatMasterObatKartu = async function () {
+// Memuat daftar obat untuk panel kiri (server-side paging + filter)
+window.muatMasterObatKartu = async function (halaman = 1) {
     const container = document.getElementById("listObatKartu");
+    const keyword = (document.getElementById("inputCariObatKartu")?.value || "").trim();
+    const kategori = (document.getElementById("filterKategoriObatKartu")?.value || "").trim();
+    const statusStok = (document.getElementById("filterStatusStokKartu")?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(ukuranObatKartu),
+    });
+    if (keyword) params.set("cari", keyword);
+    if (kategori) params.set("kategori", kategori);
+    if (statusStok === "kosong") params.set("stok", "habis");
+    else if (statusStok === "menipis") params.set("stok", "menipis");
+
     try {
-        const resObat = await fetch(`${window.API_URL}/obat`);
+        const resObat = await fetch(`${window.API_URL}/obat?${params.toString()}`);
         if (!resObat.ok) throw new Error(`HTTP ${resObat.status}`);
         const data = await resObat.json();
-        masterObatKartuList = Array.isArray(data) ? data : [];
+        const envelope = window.ambilEnvelopeHalaman(data, ukuranObatKartu);
 
-        isiOpsiKategoriKartu(masterObatKartuList);
-        halamanObatKartu = 1;
-        window.filterDropdownObatKartu();
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return window.muatMasterObatKartu(envelope.totalHalaman);
+        }
+
+        masterObatKartuList = envelope.items;
+        halamanObatKartu = envelope.halaman;
+        totalHalamanObatKartu = envelope.totalHalaman;
+        totalObatKartu = envelope.total;
+        ukuranObatKartu = envelope.ukuran;
+        sinkronUkuranObatKartu();
+
+        renderListObatKartu();
     } catch (e) {
         console.error("Gagal memuat master obat untuk kartu stok:", e);
         if (container) {
@@ -157,41 +201,17 @@ window.muatMasterObatKartu = async function () {
 };
 
 window.filterDropdownObatKartu = function () {
-    const keyword = (document.getElementById("inputCariObatKartu")?.value || "")
-        .trim()
-        .toLowerCase();
-    const kategori = (document.getElementById("filterKategoriObatKartu")?.value || "")
-        .trim()
-        .toLowerCase();
-    const statusStok = (document.getElementById("filterStatusStokKartu")?.value || "")
-        .trim()
-        .toLowerCase();
-
-    filteredObatKartuList = masterObatKartuList.filter((m) => {
-        const nama = (m.nama || "").toLowerCase();
-        const kat = (m.kategori || "").toLowerCase();
-        const cocokKeyword = !keyword || nama.includes(keyword) || kat.includes(keyword);
-        const cocokKategori = !kategori || kat === kategori;
-
-        const stok = ambilTotalStokObat(m);
-        const minStok = ambilStokMinimumObat(m);
-        let cocokStatus = true;
-        if (statusStok === "kosong") {
-            cocokStatus = stok <= 0;
-        } else if (statusStok === "menipis") {
-            cocokStatus = stok > 0 && minStok > 0 && stok <= minStok;
-        }
-
-        return cocokKeyword && cocokKategori && cocokStatus;
-    });
-
-    halamanObatKartu = 1;
-    renderListObatKartu();
+    if (timerCariObatKartu) clearTimeout(timerCariObatKartu);
+    timerCariObatKartu = setTimeout(() => {
+        timerCariObatKartu = null;
+        window.muatMasterObatKartu(1);
+    }, 300);
 };
 
 window.gantiHalamanObatKartu = function (delta) {
-    halamanObatKartu += Number(delta) || 0;
-    renderListObatKartu();
+    const tujuan = halamanObatKartu + (Number(delta) || 0);
+    if (tujuan < 1 || tujuan > totalHalamanObatKartu) return;
+    window.muatMasterObatKartu(tujuan);
 };
 
 window.pilihObatKartu = function (id, nama) {
@@ -205,12 +225,13 @@ window.pilihObatKartu = function (id, nama) {
     window.muatDataKartuStok();
 };
 
-window.muatDataKartuStok = async function () {
+window.muatDataKartuStok = async function (halaman = 1) {
     const obatId = document.getElementById("selectedObatKartuId")?.value;
     const tanggal = document.getElementById("filterTanggal")?.value;
     const tbody = document.querySelector("#tabelKartuStok tbody");
     const elMasuk = document.getElementById("ringkasanMasukKartu");
     const elKeluar = document.getElementById("ringkasanKeluarKartu");
+    const wadahHalaman = document.getElementById("paginationKartuStok");
 
     if (!tbody) return;
 
@@ -218,6 +239,10 @@ window.muatDataKartuStok = async function () {
     if (elKeluar) elKeluar.textContent = "0";
 
     if (!obatId) {
+        halamanKartuStok = 1;
+        totalHalamanKartuStok = 1;
+        totalKartuStok = 0;
+        if (wadahHalaman) wadahHalaman.innerHTML = "";
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" class="px-6 py-16 text-center text-slate-400">
@@ -237,18 +262,32 @@ window.muatDataKartuStok = async function () {
         </tr>
     `;
 
-    try {
-        let url = `${window.API_URL}/stok/kartu-stok/${encodeURIComponent(obatId)}`;
-        if (tanggal) {
-            url += `?tanggal=${encodeURIComponent(tanggal)}`;
-        }
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(ukuranKartuStok),
+    });
+    if (tanggal) params.set("tanggal", tanggal);
 
+    try {
+        const url = `${window.API_URL}/stok/kartu-stok/${encodeURIComponent(obatId)}?${params.toString()}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const payload = await res.json();
+        const envelope = window.ambilEnvelopeHalaman(payload, ukuranKartuStok);
+
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return window.muatDataKartuStok(envelope.totalHalaman);
+        }
+
+        halamanKartuStok = envelope.halaman;
+        totalHalamanKartuStok = envelope.totalHalaman;
+        totalKartuStok = envelope.total;
+        ukuranKartuStok = envelope.ukuran;
+        renderPaginationKartuStok();
 
         tbody.innerHTML = "";
-        if (!Array.isArray(data) || data.length === 0) {
+        if (envelope.items.length === 0) {
             tbody.innerHTML = `
                 <tr>
                     <td colspan="7" class="px-6 py-12 text-center text-slate-400">
@@ -259,32 +298,28 @@ window.muatDataKartuStok = async function () {
             return;
         }
 
-        let totalMasuk = 0;
-        let totalKeluar = 0;
+        tbody.innerHTML = envelope.items
+            .map((row) => {
+                const masuk = Number(row.masuk) || 0;
+                const keluar = Number(row.keluar) || 0;
 
-        data.forEach((row) => {
-            const masuk = Number(row.masuk) || 0;
-            const keluar = Number(row.keluar) || 0;
-            totalMasuk += masuk;
-            totalKeluar += keluar;
+                let badgeClass = "bg-sky-50 text-sky-700 ring-sky-200/80";
+                const jenis = (row.jenis_transaksi || "").toUpperCase();
 
-            let badgeClass = "bg-sky-50 text-sky-700 ring-sky-200/80";
-            const jenis = (row.jenis_transaksi || "").toUpperCase();
+                if (jenis.includes("PEMBELIAN")) {
+                    badgeClass = "bg-emerald-50 text-emerald-700 ring-emerald-200/80";
+                } else if (jenis.includes("PENJUALAN")) {
+                    badgeClass = "bg-amber-50 text-amber-700 ring-amber-200/80";
+                } else if (jenis.includes("OPNAME")) {
+                    badgeClass = "bg-violet-50 text-violet-700 ring-violet-200/80";
+                } else if (jenis.includes("RETUR")) {
+                    badgeClass = "bg-rose-50 text-rose-700 ring-rose-200/80";
+                }
 
-            if (jenis.includes("PEMBELIAN")) {
-                badgeClass = "bg-emerald-50 text-emerald-700 ring-emerald-200/80";
-            } else if (jenis.includes("PENJUALAN")) {
-                badgeClass = "bg-amber-50 text-amber-700 ring-amber-200/80";
-            } else if (jenis.includes("OPNAME")) {
-                badgeClass = "bg-violet-50 text-violet-700 ring-violet-200/80";
-            } else if (jenis.includes("RETUR")) {
-                badgeClass = "bg-rose-50 text-rose-700 ring-rose-200/80";
-            }
+                const masukFormatted = masuk > 0 ? `+${masuk}` : "-";
+                const keluarFormatted = keluar > 0 ? `-${keluar}` : "-";
 
-            const masukFormatted = masuk > 0 ? `+${masuk}` : "-";
-            const keluarFormatted = keluar > 0 ? `-${keluar}` : "-";
-
-            tbody.innerHTML += `
+                return `
                 <tr class="transition hover:bg-slate-50/80">
                     <td class="whitespace-nowrap px-4 py-3 text-slate-600">${escKartuHtml(row.tanggal)}</td>
                     <td class="px-4 py-3 font-semibold text-slate-900">${escKartuHtml(row.nama_obat)}</td>
@@ -299,10 +334,19 @@ window.muatDataKartuStok = async function () {
                     <td class="px-4 py-3 text-slate-500">${escKartuHtml(row.keterangan || "-")}</td>
                 </tr>
             `;
-        });
+            })
+            .join("");
 
-        if (elMasuk) elMasuk.textContent = String(totalMasuk);
-        if (elKeluar) elKeluar.textContent = String(totalKeluar);
+        // Ringkasan total masuk/keluar seluruh periode filter (dari server), fallback ke total halaman
+        const ringkasan = payload.ringkasan || null;
+        const totalMasukHalaman = envelope.items.reduce((acc, row) => acc + (Number(row.masuk) || 0), 0);
+        const totalKeluarHalaman = envelope.items.reduce((acc, row) => acc + (Number(row.keluar) || 0), 0);
+        if (elMasuk) {
+            elMasuk.textContent = String(ringkasan ? Number(ringkasan.masuk) || 0 : totalMasukHalaman);
+        }
+        if (elKeluar) {
+            elKeluar.textContent = String(ringkasan ? Number(ringkasan.keluar) || 0 : totalKeluarHalaman);
+        }
     } catch (e) {
         console.error(e);
         tbody.innerHTML = `
@@ -315,5 +359,26 @@ window.muatDataKartuStok = async function () {
     }
 };
 
-// Panggil fungsi inisialisasi master obat saat script dimuat
-muatMasterObatKartu();
+function renderPaginationKartuStok() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationKartuStok",
+        halaman: halamanKartuStok,
+        totalHalaman: totalHalamanKartuStok,
+        total: totalKartuStok,
+        ukuran: ukuranKartuStok,
+        satuan: "mutasi",
+        onGanti: function (halamanBaru) {
+            window.muatDataKartuStok(halamanBaru);
+        },
+        onGantiUkuran: function (ukuranBaru) {
+            ukuranKartuStok = ukuranBaru;
+            window.muatDataKartuStok(1);
+        },
+    });
+}
+
+// Panggil fungsi inisialisasi saat script dimuat
+isiOpsiKategoriKartu();
+muatMasterObatKartu(1);
+

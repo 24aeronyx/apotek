@@ -2,10 +2,12 @@ import re
 import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from sqlalchemy import or_
 
 from backend.audit import catat_log, label_aktor
 from backend.database import SessionLocal
 from backend.models import AuditLog, AuthSession, Role, User
+from backend.pagination import Halaman, bungkus_halaman, parameter_halaman
 from backend.permissions import (
     MENU_PERMISSIONS,
     normalisasi_permissions,
@@ -331,9 +333,27 @@ def hapus_role(
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/users")
-def get_users(db=Depends(get_db), _user: User = Depends(require_permission("manajemen_user"))):
-    users = db.query(User).order_by(User.id.asc()).all()
-    return [_user_ke_dict(user) for user in users]
+def get_users(
+    cari: str | None = Query(default=None, description="Cari nama, username, atau NIK."),
+    hal: Halaman = Depends(parameter_halaman),
+    db=Depends(get_db),
+    _user: User = Depends(require_permission("manajemen_user")),
+):
+    query = db.query(User)
+    if cari and cari.strip():
+        pola = f"%{cari.strip()}%"
+        query = query.filter(
+            or_(User.nama.like(pola), User.username.like(pola), User.nik.like(pola))
+        )
+    query = query.order_by(User.id.asc())
+
+    if not hal.aktif:
+        return [_user_ke_dict(user) for user in query.all()]
+
+    total = query.count()
+    users = query.offset(hal.offset).limit(hal.ukuran).all()
+    hasil = [_user_ke_dict(user) for user in users]
+    return bungkus_halaman(hasil, total, hal.nomor, hal.ukuran)
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)
@@ -492,12 +512,30 @@ def hapus_pengguna(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+def _log_ke_dict(item: AuditLog) -> dict:
+    return {
+        "id": item.id,
+        "waktu": item.waktu.strftime("%Y-%m-%d %H:%M:%S") if item.waktu else None,
+        "user_id": item.user_id,
+        "username": item.username,
+        "nama": item.nama,
+        "nik": item.nik,
+        "aktor": f"{item.nama} ({item.nik})" if item.nama and item.nik else (item.nama or item.username or "-"),
+        "aksi": item.aksi,
+        "menu": item.menu,
+        "entitas": item.entitas,
+        "entitas_id": item.entitas_id,
+        "detail": item.detail,
+    }
+
+
 @router.get("/audit-log")
 def get_audit_log(
     menu: str | None = None,
     aksi: str | None = None,
     cari: str | None = None,
     limit: int = Query(100, ge=1, le=500),
+    hal: Halaman = Depends(parameter_halaman),
     db=Depends(get_db),
     _user: User = Depends(require_permission("manajemen_user")),
 ):
@@ -514,25 +552,15 @@ def get_audit_log(
             | (AuditLog.nik.like(pola))
             | (AuditLog.detail.like(pola))
         )
+    query = query.order_by(AuditLog.waktu.desc(), AuditLog.id.desc())
 
-    baris = query.order_by(AuditLog.waktu.desc(), AuditLog.id.desc()).limit(limit).all()
-    return [
-        {
-            "id": item.id,
-            "waktu": item.waktu.strftime("%Y-%m-%d %H:%M:%S") if item.waktu else None,
-            "user_id": item.user_id,
-            "username": item.username,
-            "nama": item.nama,
-            "nik": item.nik,
-            "aktor": f"{item.nama} ({item.nik})" if item.nama and item.nik else (item.nama or item.username or "-"),
-            "aksi": item.aksi,
-            "menu": item.menu,
-            "entitas": item.entitas,
-            "entitas_id": item.entitas_id,
-            "detail": item.detail,
-        }
-        for item in baris
-    ]
+    if not hal.aktif:
+        return [_log_ke_dict(item) for item in query.limit(limit).all()]
+
+    total = query.count()
+    baris = query.offset(hal.offset).limit(hal.ukuran).all()
+    hasil = [_log_ke_dict(item) for item in baris]
+    return bungkus_halaman(hasil, total, hal.nomor, hal.ukuran)
 
 
 @router.post("/register-user", status_code=status.HTTP_201_CREATED)

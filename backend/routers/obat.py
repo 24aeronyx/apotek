@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, Query, status, HTTPException
+from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 from backend.audit import catat_log
 from backend.database import SessionLocal
-from backend.models import Medicine
+from backend.models import InventoryBatch, Medicine
+from backend.pagination import Halaman, bungkus_halaman, parameter_halaman
 from backend.routers.user import require_permission
 from backend.schemas import MedicineCreate, MedicineUpdate
 
@@ -40,44 +42,105 @@ def cari_obat(_user=Depends(require_permission("master_obat", "kasir", "retur", 
         db.close()
 
 
-@router.get("/obat")
-def get_all_medicines(_user=Depends(require_permission("master_obat", "kasir", "retur", "pembelian", "stok_opname", "kartu_stok"))):
+def _serialisasi_obat(m: Medicine) -> dict:
+    total_stok = sum(batch.jumlah_stok for batch in m.batches) if m.batches else 0
+
+    list_batch = []
+    if m.batches:
+        for b in m.batches:
+            list_batch.append({
+                "id": b.id,
+                "nomor_batch": getattr(b, "nomor_batch", "-"),
+                "jumlah_stok": b.jumlah_stok,
+                "harga_beli": getattr(b, "harga_beli", 0),
+                "tanggal_kedaluwarsa": str(b.tanggal_kedaluwarsa),
+            })
+
+    return {
+        "id": m.id,
+        "nama": m.nama,
+        "kategori": m.kategori,
+        "harga_jual": m.harga_jual,
+        "total_stok": total_stok,
+        "stok_minimum": getattr(m, "stok_minimum", 5) or 5,
+        "gambar": m.gambar or "",
+        "is_active": m.is_active,
+        "batches": list_batch,
+    }
+
+
+@router.get("/obat/kategori")
+def daftar_kategori_obat(
+    _user=Depends(require_permission("master_obat", "kasir", "retur", "pembelian", "stok_opname", "kartu_stok")),
+):
     db = SessionLocal()
     try:
-        medicines = (
-            db.query(Medicine)
-            .options(joinedload(Medicine.batches))
-            .order_by(Medicine.nama.asc())
+        baris = (
+            db.query(Medicine.kategori)
+            .filter(Medicine.kategori.isnot(None), Medicine.kategori != "")
+            .distinct()
+            .order_by(Medicine.kategori.asc())
             .all()
         )
-        medicines = list({m.id: m for m in medicines}.values())
+        return [b[0] for b in baris]
+    finally:
+        db.close()
 
-        hasil = []
-        for m in medicines:
-            total_stok = sum(batch.jumlah_stok for batch in m.batches) if m.batches else 0
 
-            list_batch = []
-            if m.batches:
-                for b in m.batches:
-                    list_batch.append({
-                        "id": b.id,
-                        "nomor_batch": getattr(b, "nomor_batch", "-"),
-                        "jumlah_stok": b.jumlah_stok,
-                        "harga_beli": getattr(b, "harga_beli", 0),
-                        "tanggal_kedaluwarsa": str(b.tanggal_kedaluwarsa),
-                    })
+@router.get("/obat")
+def get_all_medicines(
+    cari: str | None = Query(default=None, description="Cari nama obat atau kategori."),
+    kategori: str | None = Query(default=None, description="Filter kategori obat."),
+    stok: str | None = Query(default=None, description="Filter stok: 'habis' atau 'menipis'."),
+    hal: Halaman = Depends(parameter_halaman),
+    _user=Depends(require_permission("master_obat", "kasir", "retur", "pembelian", "stok_opname", "kartu_stok")),
+):
+    db = SessionLocal()
+    try:
+        query = db.query(Medicine)
 
-            hasil.append({
-                "id": m.id,
-                "nama": m.nama,
-                "kategori": m.kategori,
-                "harga_jual": m.harga_jual,
-                "total_stok": total_stok,
-                "gambar": m.gambar or "",
-                "is_active": m.is_active,
-                "batches": list_batch,
-            })
-        return hasil
+        if cari and cari.strip():
+            pola = f"%{cari.strip()}%"
+            query = query.filter(or_(Medicine.nama.like(pola), Medicine.kategori.like(pola)))
+        if kategori and kategori.strip():
+            query = query.filter(Medicine.kategori == kategori.strip())
+
+        status_stok = (stok or "").strip().lower()
+        if status_stok in ("habis", "menipis"):
+            agg = (
+                db.query(
+                    InventoryBatch.medicine_id.label("medicine_id"),
+                    func.coalesce(func.sum(InventoryBatch.jumlah_stok), 0).label("total_stok"),
+                )
+                .group_by(InventoryBatch.medicine_id)
+                .subquery()
+            )
+            query = query.outerjoin(agg, agg.c.medicine_id == Medicine.id)
+            stok_obat = func.coalesce(agg.c.total_stok, 0)
+            if status_stok == "habis":
+                query = query.filter(stok_obat <= 0)
+            else:
+                query = query.filter(
+                    stok_obat > 0,
+                    stok_obat <= func.coalesce(Medicine.stok_minimum, 5),
+                )
+
+        query = query.order_by(Medicine.nama.asc())
+
+        if not hal.aktif:
+            medicines = query.options(joinedload(Medicine.batches)).all()
+            medicines = list({m.id: m for m in medicines}.values())
+            return [_serialisasi_obat(m) for m in medicines]
+
+        total = query.count()
+        medicines = (
+            query.options(joinedload(Medicine.batches))
+            .offset(hal.offset)
+            .limit(hal.ukuran)
+            .all()
+        )
+        hasil = [_serialisasi_obat(m) for m in medicines]
+        return bungkus_halaman(hasil, total, hal.nomor, hal.ukuran)
     finally:
         db.close()
 

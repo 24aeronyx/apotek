@@ -415,7 +415,10 @@ async function prosesTransaksi() {
   }
 }
 
-async function bukaRiwayat() {
+const UKURAN_HALAMAN_RIWAYAT = 10;
+let ukuranHalamanRiwayat = UKURAN_HALAMAN_RIWAYAT;
+
+async function bukaRiwayat(halaman = 1) {
   const modal = document.getElementById("riwayatModal");
   if (modal) {
     modal.classList.remove("hidden");
@@ -427,20 +430,31 @@ async function bukaRiwayat() {
   tbody.innerHTML =
     '<tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat data...</td></tr>';
 
-  try {
-    const response = await fetch(`${window.API_URL}/laporan/harian`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    tbody.innerHTML = "";
+  const halamanTarget = Math.max(1, Number(halaman) || 1);
 
-    if (!Array.isArray(data) || data.length === 0) {
+  try {
+    const response = await fetch(
+      `${window.API_URL}/laporan/harian?halaman=${halamanTarget}&ukuran=${ukuranHalamanRiwayat}`,
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const envelope = window.ambilEnvelopeHalaman(payload, ukuranHalamanRiwayat);
+
+    // Halaman aktif bisa saja sudah kosong (misal data berkurang) -> mundur ke halaman terakhir
+    if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+      return bukaRiwayat(envelope.totalHalaman);
+    }
+
+    if (envelope.items.length === 0) {
       tbody.innerHTML =
         '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada riwayat.</td></tr>';
+      renderKontrolHalamanRiwayat(envelope);
       return;
     }
 
-    data.forEach((t) => {
-      tbody.innerHTML += `
+    tbody.innerHTML = envelope.items
+      .map(
+        (t) => `
         <tr>
           <td class="px-4 py-3 font-semibold text-slate-800">#${Number(t.id_nota)}</td>
           <td class="px-4 py-3">${escTeks(t.kasir)}</td>
@@ -452,13 +466,33 @@ async function bukaRiwayat() {
             </button>
           </td>
         </tr>
-      `;
-    });
+      `,
+      )
+      .join("");
+
+    renderKontrolHalamanRiwayat(envelope);
   } catch (e) {
     console.error(e);
     tbody.innerHTML =
       '<tr><td colspan="5" class="py-6 text-center text-rose-600">Gagal memuat riwayat.</td></tr>';
   }
+}
+
+function renderKontrolHalamanRiwayat(envelope) {
+  if (typeof window.renderKontrolHalaman !== "function") return;
+  window.renderKontrolHalaman({
+    wadah: "paginationRiwayat",
+    halaman: envelope.halaman,
+    totalHalaman: envelope.totalHalaman,
+    total: envelope.total,
+    ukuran: envelope.ukuran,
+    satuan: "transaksi",
+    onGanti: (halamanBaru) => bukaRiwayat(halamanBaru),
+    onGantiUkuran: (ukuranBaru) => {
+      ukuranHalamanRiwayat = ukuranBaru;
+      bukaRiwayat(1);
+    },
+  });
 }
 
 function tutupRiwayat() {

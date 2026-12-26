@@ -1,10 +1,12 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from backend.audit import catat_log, keterangan_beraktor, label_aktor
 from backend.database import SessionLocal
-from backend.models import InventoryBatch, KartuStok, Medicine, Purchase, PurchaseItem
+from backend.models import InventoryBatch, KartuStok, Medicine, Purchase, PurchaseItem, Supplier
+from backend.pagination import Halaman, bungkus_halaman, parameter_halaman
 from backend.routers.user import require_permission
 from backend.schemas import PembelianRequest
 
@@ -133,29 +135,42 @@ def tambah_pembelian_stok(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+def _serialisasi_pembelian(p: Purchase) -> dict:
+    nama_sup = p.supplier.nama_supplier if p.supplier else "Supplier Tidak Diketahui"
+    return {
+        "id": p.id,
+        "nomor_faktur": p.nomor_faktur,
+        "nama_supplier": nama_sup,
+        "tanggal_faktur": str(p.tanggal_faktur) if p.tanggal_faktur else "-",
+        "tanggal_jatuh_tempo": str(p.tanggal_jatuh_tempo) if p.tanggal_jatuh_tempo else "-",
+        "total_pembayaran": p.total_pembayaran or 0,
+    }
+
+
 @router.get("/pembelian")
 def get_daftar_pembelian(
+    cari: str | None = Query(default=None, description="Cari nomor faktur atau nama supplier."),
+    hal: Halaman = Depends(parameter_halaman),
     db: Session = Depends(get_db),
     _user=Depends(require_permission("pembelian", "daftar_faktur")),
 ):
-    purchases = (
-        db.query(Purchase)
-        .options(joinedload(Purchase.supplier))
-        .order_by(Purchase.id.desc())
-        .all()
-    )
-    result = []
-    for p in purchases:
-        nama_sup = p.supplier.nama_supplier if p.supplier else "Supplier Tidak Diketahui"
-        result.append({
-            "id": p.id,
-            "nomor_faktur": p.nomor_faktur,
-            "nama_supplier": nama_sup,
-            "tanggal_faktur": str(p.tanggal_faktur) if p.tanggal_faktur else "-",
-            "tanggal_jatuh_tempo": str(p.tanggal_jatuh_tempo) if p.tanggal_jatuh_tempo else "-",
-            "total_pembayaran": p.total_pembayaran or 0,
-        })
-    return result
+    query = db.query(Purchase).options(joinedload(Purchase.supplier))
+    if cari and cari.strip():
+        pola = f"%{cari.strip()}%"
+        query = query.join(
+            Supplier, Purchase.supplier_id == Supplier.id, isouter=True
+        ).filter(
+            or_(Purchase.nomor_faktur.like(pola), Supplier.nama_supplier.like(pola))
+        )
+    query = query.order_by(Purchase.id.desc())
+
+    if not hal.aktif:
+        return [_serialisasi_pembelian(p) for p in query.all()]
+
+    total = query.count()
+    purchases = query.offset(hal.offset).limit(hal.ukuran).all()
+    result = [_serialisasi_pembelian(p) for p in purchases]
+    return bungkus_halaman(result, total, hal.nomor, hal.ukuran)
 
 
 @router.get("/pembelian/{pembelian_id}")

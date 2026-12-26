@@ -2,7 +2,7 @@
   <!-- Bento Row 1: Hero Summary + Filter Toolbar -->
   <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
     <div
-      class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] p-6 text-white shadow-[0_18px_40px_-22px_rgba(15,23,42,0.55)] lg:col-span-7"
+      class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] p-4 sm:p-6 text-white shadow-[0_18px_40px_-22px_rgba(15,23,42,0.55)] lg:col-span-7"
     >
       <div
         class="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-emerald-400/15 blur-2xl"
@@ -69,7 +69,7 @@
 
     <!-- Filter Card -->
     <div
-      class="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)] lg:col-span-5"
+      class="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)] lg:col-span-5"
     >
       <div>
         <div class="flex items-center justify-between">
@@ -93,7 +93,7 @@
             </label>
             <select
               id="filterBulan"
-              onchange="muatDashboard()"
+              onchange="muatDashboard(1)"
               class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-800 outline-none transition hover:border-slate-300 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
             >
               <option value="1">Januari</option>
@@ -120,7 +120,7 @@
             </label>
             <select
               id="filterTahun"
-              onchange="muatDashboard()"
+              onchange="muatDashboard(1)"
               class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-800 outline-none transition hover:border-slate-300 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
             >
               <option value="2025">2025</option>
@@ -163,7 +163,7 @@
 
   <!-- Bento Row 2: Grafik Tren Harian -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.2)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.2)]"
   >
     <div
       class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4"
@@ -188,7 +188,7 @@
 
   <!-- Bento Row 3: Riwayat Laporan Penjualan -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.2)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.2)]"
   >
     <div
       class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4"
@@ -209,7 +209,7 @@
     >
       <table
         id="tabelLaporan"
-        class="tbl-modern w-full border-collapse text-left text-[13.5px]"
+        class="tbl-modern w-full min-w-[680px] border-collapse text-left text-[13.5px]"
       >
         <thead>
           <tr
@@ -232,6 +232,8 @@
         </tbody>
       </table>
     </div>
+
+    <div id="paginationDashboard" class="mt-4"></div>
   </section>
 </div>
 
@@ -242,7 +244,7 @@
   onclick="if (event.target === this) tutupModalAlert();"
 >
   <div
-    class="modal-content w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-pop"
+    class="modal-content max-h-[90vh] overflow-y-auto w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 text-center shadow-pop"
   >
     <div
       class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-2xl text-amber-500"

@@ -1,5 +1,8 @@
 window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8000";
 let listMasterObat = [];
+const UKURAN_HALAMAN_MASTER = 10;
+const stateMasterObat = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_MASTER, cari: "" };
+let timerCariMaster = null;
 
 function escMasterHtml(nilai) {
     return String(nilai ?? "")
@@ -22,16 +25,38 @@ function setModalMasterVisibility(modalId, show) {
     }
 }
 
-async function muatMasterObat() {
+async function muatMasterObat(halaman = stateMasterObat.halaman) {
     const tabel = document.querySelector("#tabelMaster tbody");
     if (!tabel) return;
 
+    const cari = (document.getElementById("inputCari")?.value || "").trim();
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateMasterObat.ukuran),
+    });
+    if (cari) params.set("cari", cari);
+
     try {
-        const response = await fetch(`${window.API_URL}/obat`);
+        const response = await fetch(`${window.API_URL}/obat?${params.toString()}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        listMasterObat = Array.isArray(data) ? data : [];
+        const envelope = window.ambilEnvelopeHalaman(data, stateMasterObat.ukuran);
+
+        // Halaman aktif bisa jadi sudah kosong (mis. setelah hapus data terakhir) -> mundur
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return muatMasterObat(envelope.totalHalaman);
+        }
+
+        listMasterObat = envelope.items;
+        stateMasterObat.cari = cari;
+        stateMasterObat.halaman = envelope.halaman;
+        stateMasterObat.total = envelope.total;
+        stateMasterObat.totalHalaman = envelope.totalHalaman;
+        stateMasterObat.ukuran = envelope.ukuran;
+
         renderTabelMaster(listMasterObat);
+        renderPaginationMaster();
     } catch (error) {
         console.error("Gagal memuat master obat:", error);
         tabel.innerHTML = `
@@ -42,6 +67,23 @@ async function muatMasterObat() {
             </tr>
         `;
     }
+}
+
+function renderPaginationMaster() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationMaster",
+        halaman: stateMasterObat.halaman,
+        totalHalaman: stateMasterObat.totalHalaman,
+        total: stateMasterObat.total,
+        ukuran: stateMasterObat.ukuran,
+        satuan: "obat",
+        onGanti: (halamanBaru) => muatMasterObat(halamanBaru),
+        onGantiUkuran: (ukuranBaru) => {
+            stateMasterObat.ukuran = ukuranBaru;
+            muatMasterObat(1);
+        },
+    });
 }
 
 function renderTabelMaster(data) {
@@ -420,15 +462,11 @@ function tutupModalHapus() {
 }
 
 function filterMaster() {
-    const keyword = (document.getElementById("inputCari")?.value || "")
-        .trim()
-        .toLowerCase();
-    const filtered = listMasterObat.filter((o) => {
-        const nama = (o.nama || "").toLowerCase();
-        const kategori = (o.kategori || "").toLowerCase();
-        return nama.includes(keyword) || kategori.includes(keyword);
-    });
-    renderTabelMaster(filtered);
+    if (timerCariMaster) clearTimeout(timerCariMaster);
+    timerCariMaster = setTimeout(() => {
+        timerCariMaster = null;
+        muatMasterObat(1);
+    }, 350);
 }
 
 function bukaModalTambah() {

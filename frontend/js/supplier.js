@@ -1,5 +1,8 @@
 window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8000";
 let listSupplier = [];
+const UKURAN_HALAMAN_SUPPLIER = 10;
+const stateSupplier = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_SUPPLIER };
+let timerCariSupplier = null;
 
 function escSupplierHtml(nilai) {
     return String(nilai ?? "")
@@ -54,16 +57,36 @@ window.tutupModalAlertSupplier = function () {
     setModalSupplierVisibility(document.getElementById("modalAlertSupplier"), false);
 };
 
-window.muatSupplier = async function () {
+window.muatSupplier = async function (halaman = stateSupplier.halaman) {
     const tabel = document.querySelector("#tabelSupplier tbody");
     if (!tabel) return;
 
+    const cari = (document.getElementById("inputCariSupplier")?.value || "").trim();
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateSupplier.ukuran),
+    });
+    if (cari) params.set("cari", cari);
+
     try {
-        const response = await fetch(`${window.API_URL}/suppliers`);
+        const response = await fetch(`${window.API_URL}/suppliers?${params.toString()}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        listSupplier = Array.isArray(data) ? data : [];
+        const envelope = window.ambilEnvelopeHalaman(data, stateSupplier.ukuran);
+
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return window.muatSupplier(envelope.totalHalaman);
+        }
+
+        listSupplier = envelope.items;
+        stateSupplier.halaman = envelope.halaman;
+        stateSupplier.total = envelope.total;
+        stateSupplier.totalHalaman = envelope.totalHalaman;
+        stateSupplier.ukuran = envelope.ukuran;
+
         renderTabelSupplier(listSupplier);
+        renderPaginationSupplier();
     } catch (error) {
         console.error("Gagal memuat supplier:", error);
         tabel.innerHTML = `
@@ -75,6 +98,23 @@ window.muatSupplier = async function () {
         `;
     }
 };
+
+function renderPaginationSupplier() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationSupplier",
+        halaman: stateSupplier.halaman,
+        totalHalaman: stateSupplier.totalHalaman,
+        total: stateSupplier.total,
+        ukuran: stateSupplier.ukuran,
+        satuan: "supplier",
+        onGanti: (halamanBaru) => window.muatSupplier(halamanBaru),
+        onGantiUkuran: (ukuranBaru) => {
+            stateSupplier.ukuran = ukuranBaru;
+            window.muatSupplier(1);
+        },
+    });
+}
 
 function renderTabelSupplier(data) {
     const tbody = document.querySelector("#tabelSupplier tbody");
@@ -131,22 +171,11 @@ function renderTabelSupplier(data) {
 }
 
 window.filterSupplier = function () {
-    const keyword = (document.getElementById("inputCariSupplier")?.value || "")
-        .trim()
-        .toLowerCase();
-    const filtered = listSupplier.filter((s) => {
-        const nama = (s.nama_supplier || "").toLowerCase();
-        const kontak = (s.kontak || "").toLowerCase();
-        const telepon = (s.telepon || "").toLowerCase();
-        const alamat = (s.alamat || "").toLowerCase();
-        return (
-            nama.includes(keyword) ||
-            kontak.includes(keyword) ||
-            telepon.includes(keyword) ||
-            alamat.includes(keyword)
-        );
-    });
-    renderTabelSupplier(filtered);
+    if (timerCariSupplier) clearTimeout(timerCariSupplier);
+    timerCariSupplier = setTimeout(() => {
+        timerCariSupplier = null;
+        window.muatSupplier(1);
+    }, 350);
 };
 
 window.bukaModalTambahSupplier = function () {

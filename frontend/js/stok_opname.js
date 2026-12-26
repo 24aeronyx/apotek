@@ -2,6 +2,10 @@ window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8
 
 let allBatchesOpname = [];
 let searchOpnameBound = false;
+const UKURAN_HALAMAN_OPNAME = 10;
+const stateOpname = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_OPNAME };
+let checkedServerOpname = new Set();
+let timerCariOpname = null;
 
 function escOpnameHtml(nilai) {
     return String(nilai ?? "")
@@ -67,19 +71,12 @@ function bindSearchOpname() {
     searchOpnameBound = true;
 }
 
-function updateOpnameStats(batches) {
-    const checkedMap = getCheckedBatchMap();
-    const total = batches.length;
-    let sudah = 0;
-    let kritis = 0;
-
-    batches.forEach((b) => {
-        if (checkedMap[String(b.id)]) sudah += 1;
-        const ed = getEdInfo(b.tanggal_kedaluwarsa);
-        if (ed.status === "expired" || ed.status === "near") kritis += 1;
-    });
-
-    const belum = Math.max(0, total - sudah);
+function updateOpnameStats(ringkasan) {
+    const data = ringkasan || {};
+    const total = Number(data.total) || 0;
+    const sudah = Number(data.sudah) || 0;
+    const belum = data.belum !== undefined ? Number(data.belum) || 0 : Math.max(0, total - sudah);
+    const kritis = Number(data.kritis) || 0;
     const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
 
     const elTotal = document.getElementById("statOpnameTotal");
@@ -95,39 +92,51 @@ function updateOpnameStats(batches) {
     if (elPersen) elPersen.textContent = `${persen}% selesai`;
 }
 
-// 1. Fetch data langsung dari endpoint /obat
-async function loadBatches() {
+// 1. Fetch data batch langsung dari server (filter + paging di server)
+async function loadBatches(halaman = stateOpname.halaman) {
     const tbody = document.getElementById("batchTableBody");
     if (!tbody) return;
 
     bindSearchOpname();
 
+    const keyword = (document.getElementById("searchInput")?.value || "").trim();
+    const statusOpname = document.getElementById("filterStatusOpname")?.value || "semua";
+    const statusEd = document.getElementById("filterStatusEd")?.value || "semua";
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateOpname.ukuran),
+    });
+    if (keyword) params.set("cari", keyword);
+    if (statusOpname === "sudah" || statusOpname === "belum") {
+        params.set("status_opname", statusOpname);
+    }
+    if (statusEd === "expired" || statusEd === "near") params.set("status_ed", statusEd);
+
     try {
-        const response = await fetch(`${window.API_URL}/obat`);
+        const response = await fetch(`${window.API_URL}/stok/daftar-batch?${params.toString()}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const medicines = await response.json();
+        const payload = await response.json();
+        const envelope = window.ambilEnvelopeHalaman(payload, stateOpname.ukuran);
 
-        const batches = [];
-        (Array.isArray(medicines) ? medicines : []).forEach((m) => {
-            if (Array.isArray(m.batches) && m.batches.length > 0) {
-                m.batches.forEach((b) => {
-                    batches.push({
-                        id: b.id,
-                        medicine_id: m.id,
-                        nomor_batch: b.nomor_batch,
-                        jumlah_stok: Number(b.jumlah_stok) || 0,
-                        harga_beli: Number(b.harga_beli) || 0,
-                        tanggal_kedaluwarsa: b.tanggal_kedaluwarsa,
-                        stok_minimum: Number(m.stok_minimum ?? 5),
-                        medicine: { nama: m.nama },
-                    });
-                });
-            }
-        });
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return loadBatches(envelope.totalHalaman);
+        }
 
-        allBatchesOpname = batches;
-        updateOpnameStats(allBatchesOpname);
-        window.terapkanFilterOpname();
+        checkedServerOpname = new Set(
+            (Array.isArray(payload.id_sudah_opname) ? payload.id_sudah_opname : []).map((id) =>
+                String(id)
+            )
+        );
+        stateOpname.halaman = envelope.halaman;
+        stateOpname.total = envelope.total;
+        stateOpname.totalHalaman = envelope.totalHalaman;
+        stateOpname.ukuran = envelope.ukuran;
+        allBatchesOpname = envelope.items;
+
+        updateOpnameStats(payload.ringkasan);
+        renderTable(allBatchesOpname);
+        renderPaginationOpname();
     } catch (error) {
         console.error("Gagal mengambil data batch obat:", error);
         tbody.innerHTML = `
@@ -140,35 +149,31 @@ async function loadBatches() {
     }
 }
 
-window.terapkanFilterOpname = function () {
-    const keyword = (document.getElementById("searchInput")?.value || "")
-        .trim()
-        .toLowerCase();
-    const statusOpname = document.getElementById("filterStatusOpname")?.value || "semua";
-    const statusEd = document.getElementById("filterStatusEd")?.value || "semua";
-    const checkedMap = getCheckedBatchMap();
-
-    const filtered = allBatchesOpname.filter((b) => {
-        const namaObat = (b.medicine?.nama || "").toLowerCase();
-        const noBatch = (b.nomor_batch || "").toLowerCase();
-        const matchKeyword = !keyword || namaObat.includes(keyword) || noBatch.includes(keyword);
-
-        const isChecked = Boolean(checkedMap[String(b.id)]);
-        const matchOpname =
-            statusOpname === "semua" ||
-            (statusOpname === "sudah" && isChecked) ||
-            (statusOpname === "belum" && !isChecked);
-
-        const edInfo = getEdInfo(b.tanggal_kedaluwarsa);
-        const matchEd =
-            statusEd === "semua" ||
-            (statusEd === "expired" && edInfo.status === "expired") ||
-            (statusEd === "near" && edInfo.status === "near");
-
-        return matchKeyword && matchOpname && matchEd;
+function renderPaginationOpname() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationOpname",
+        halaman: stateOpname.halaman,
+        totalHalaman: stateOpname.totalHalaman,
+        total: stateOpname.total,
+        ukuran: stateOpname.ukuran,
+        satuan: "batch",
+        onGanti: function (halamanBaru) {
+            loadBatches(halamanBaru);
+        },
+        onGantiUkuran: function (ukuranBaru) {
+            stateOpname.ukuran = ukuranBaru;
+            loadBatches(1);
+        },
     });
+}
 
-    renderTable(filtered);
+window.terapkanFilterOpname = function () {
+    if (timerCariOpname) clearTimeout(timerCariOpname);
+    timerCariOpname = setTimeout(() => {
+        timerCariOpname = null;
+        loadBatches(1);
+    }, 300);
 };
 
 // 2. Tampilkan Data ke Tabel dengan Indikator Peringatan & Status Opname
@@ -193,7 +198,7 @@ function renderTable(batches) {
         .map((b) => {
             const ed = getEdInfo(b.tanggal_kedaluwarsa);
             const checkedMeta = checkedMap[String(b.id)];
-            const isChecked = Boolean(checkedMeta);
+            const isChecked = Boolean(b.sudah_opname) || checkedServerOpname.has(String(b.id)) || Boolean(checkedMeta);
 
             const badges = [];
             if (ed.status === "expired") {
@@ -226,8 +231,9 @@ function renderTable(batches) {
                 </span>
             `;
             if (isChecked) {
-                const diff = Number(checkedMeta.selisih) || 0;
-                const diffText = diff > 0 ? ` (+${diff})` : diff < 0 ? ` (${diff})` : " (0)";
+                const diff = checkedMeta ? Number(checkedMeta.selisih) || 0 : null;
+                const diffText =
+                    diff === null ? "" : diff > 0 ? ` (+${diff})` : diff < 0 ? ` (${diff})` : " (0)";
                 statusCell = `
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
                         <i class="fa-solid fa-check text-[10px]"></i>
@@ -236,7 +242,7 @@ function renderTable(batches) {
                 `;
             }
 
-            const namaObat = b.medicine?.nama || `Obat ID: ${b.medicine_id}`;
+            const namaObat = b.nama_obat || b.medicine?.nama || `Obat ID: ${b.medicine_id}`;
             const labelModal = `${namaObat} (Batch ${b.nomor_batch || "-"})`;
 
             return `
@@ -251,7 +257,7 @@ function renderTable(batches) {
                         ${badges.length ? `<div class="mt-1 flex flex-wrap gap-1">${badges.join("")}</div>` : ""}
                     </td>
                     <td class="whitespace-nowrap px-4 py-3 text-right text-slate-700">
-                        Rp ${b.harga_beli.toLocaleString("id-ID")}
+                        Rp ${Number(b.harga_beli || 0).toLocaleString("id-ID")}
                     </td>
                     <td class="whitespace-nowrap px-4 py-3 text-slate-600">
                         ${escOpnameHtml(ed.label)}
@@ -302,6 +308,56 @@ function tutupOpnameModal() {
     if (!modal) return;
     modal.classList.add("hidden");
     modal.classList.remove("flex");
+}
+
+// Inline script pada halaman (fragmen) tidak dieksekusi ulang oleh shell SPA,
+// jadi kedua fungsi bantu modal opname didefinisikan di sini.
+function samakanStokOpname() {
+    const lama = document.getElementById("opnameStokLama");
+    const baru = document.getElementById("opnameStokBaru");
+    if (!lama || !baru) return;
+    baru.value = lama.value || "0";
+    updatePreviewSelisihOpname();
+}
+
+function toggleFilterBelumOpname() {
+    const select = document.getElementById("filterStatusOpname");
+    if (!select) return;
+    select.value = select.value === "belum" ? "semua" : "belum";
+    if (typeof window.terapkanFilterOpname === "function") {
+        window.terapkanFilterOpname();
+    }
+}
+
+function resetFilterOpname() {
+    const search = document.getElementById("searchInput");
+    const statusOpname = document.getElementById("filterStatusOpname");
+    const statusEd = document.getElementById("filterStatusEd");
+    if (search) search.value = "";
+    if (statusOpname) statusOpname.value = "semua";
+    if (statusEd) statusEd.value = "semua";
+    if (typeof window.terapkanFilterOpname === "function") {
+        window.terapkanFilterOpname();
+    }
+}
+
+function updatePreviewSelisihOpname() {
+    const elPreview = document.getElementById("previewSelisihOpname");
+    const lama = Number(document.getElementById("opnameStokLama")?.value || 0);
+    const baru = Number(document.getElementById("opnameStokBaru")?.value || 0);
+    if (!elPreview) return;
+
+    const diff = baru - lama;
+    if (diff > 0) {
+        elPreview.textContent = `+${diff} unit (Surplus)`;
+        elPreview.className = "font-bold text-emerald-700";
+    } else if (diff < 0) {
+        elPreview.textContent = `${diff} unit (Minus)`;
+        elPreview.className = "font-bold text-rose-600";
+    } else {
+        elPreview.textContent = "0 unit (Sesuai)";
+        elPreview.className = "font-bold text-slate-700";
+    }
 }
 
 async function handleOpnameSubmit(e) {

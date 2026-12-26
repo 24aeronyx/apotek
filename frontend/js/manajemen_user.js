@@ -2,6 +2,10 @@ window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8
 let listPenggunaUser = [];
 let listRoleUser = [];
 let katalogMenuUser = {};
+const UKURAN_HALAMAN_USER = 10;
+const UKURAN_HALAMAN_LOG = 10;
+const statePenggunaUser = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_USER };
+const stateLogAktivitas = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_LOG };
 
 function escUserHtml(nilai) {
     return String(nilai ?? "")
@@ -111,39 +115,55 @@ window.muatManajemenUser = async function () {
     pasangFilterLogAktivitas();
 };
 
-let filterLogSudahTerpasang = false;
-
 function pasangFilterLogAktivitas() {
-    if (filterLogSudahTerpasang) return;
     const inputCari = document.getElementById("filterCariLog");
     const selectMenu = document.getElementById("filterMenuLog");
     if (!inputCari && !selectMenu) return;
-    filterLogSudahTerpasang = true;
 
     let timer = null;
-    if (inputCari) {
+    if (inputCari && inputCari.dataset.filterTerpasang !== "1") {
+        inputCari.dataset.filterTerpasang = "1";
         inputCari.addEventListener("input", function () {
             clearTimeout(timer);
             timer = setTimeout(function () {
-                muatLogAktivitas();
+                window.muatLogAktivitas(1);
             }, 400);
         });
     }
-    if (selectMenu) {
+    if (selectMenu && selectMenu.dataset.filterTerpasang !== "1") {
+        selectMenu.dataset.filterTerpasang = "1";
         selectMenu.addEventListener("change", function () {
-            muatLogAktivitas();
+            window.muatLogAktivitas(1);
         });
     }
 }
 
-async function muatPenggunaUser() {
+async function muatPenggunaUser(halaman = statePenggunaUser.halaman) {
     const tbody = document.querySelector("#tabelUser tbody");
     if (!tbody) return;
 
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(statePenggunaUser.ukuran),
+    });
+
     try {
-        const data = await ambilDataUser("/users");
-        listPenggunaUser = Array.isArray(data) ? data : [];
+        const data = await ambilDataUser(`/users?${params.toString()}`);
+        const envelope = window.ambilEnvelopeHalaman(data, statePenggunaUser.ukuran);
+
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return muatPenggunaUser(envelope.totalHalaman);
+        }
+
+        statePenggunaUser.halaman = envelope.halaman;
+        statePenggunaUser.total = envelope.total;
+        statePenggunaUser.totalHalaman = envelope.totalHalaman;
+        statePenggunaUser.ukuran = envelope.ukuran;
+        listPenggunaUser = envelope.items;
+
         renderTabelUser(listPenggunaUser);
+        renderPaginationPenggunaUser();
         isiSelectRoleUser();
     } catch (error) {
         console.error("Gagal memuat pengguna:", error);
@@ -155,6 +175,25 @@ async function muatPenggunaUser() {
             </tr>
         `;
     }
+}
+
+function renderPaginationPenggunaUser() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationUser",
+        halaman: statePenggunaUser.halaman,
+        totalHalaman: statePenggunaUser.totalHalaman,
+        total: statePenggunaUser.total,
+        ukuran: statePenggunaUser.ukuran,
+        satuan: "pengguna",
+        onGanti: function (halamanBaru) {
+            muatPenggunaUser(halamanBaru);
+        },
+        onGantiUkuran: function (ukuranBaru) {
+            statePenggunaUser.ukuran = ukuranBaru;
+            muatPenggunaUser(1);
+        },
+    });
 }
 function renderTabelUser(data) {
     const tbody = document.querySelector("#tabelUser tbody");
@@ -648,7 +687,7 @@ window.konfirmasiHapusRole = function (roleId) {
     );
 };
 
-window.tutupModalHapus = function () {
+window.tutupModalHapusUser = function () {
     setModalVisibilityUser(document.getElementById("modalHapus"), false);
 };
 
@@ -701,20 +740,35 @@ function renderTabelLogAktivitas(data) {
         .join("");
 }
 
-window.muatLogAktivitas = async function () {
+window.muatLogAktivitas = async function (halaman = stateLogAktivitas.halaman) {
     const tbody = document.querySelector("#tabelLogAktivitas tbody");
     if (!tbody) return;
 
     const cariEl = document.getElementById("filterCariLog");
     const menuEl = document.getElementById("filterMenuLog");
-    const params = new URLSearchParams();
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateLogAktivitas.ukuran),
+    });
     if (menuEl && menuEl.value) params.set("menu", menuEl.value);
     if (cariEl && cariEl.value.trim()) params.set("cari", cariEl.value.trim());
-    params.set("limit", "150");
 
     try {
         const data = await ambilDataUser(`/audit-log?${params.toString()}`);
-        renderTabelLogAktivitas(data);
+        const envelope = window.ambilEnvelopeHalaman(data, stateLogAktivitas.ukuran);
+
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return window.muatLogAktivitas(envelope.totalHalaman);
+        }
+
+        stateLogAktivitas.halaman = envelope.halaman;
+        stateLogAktivitas.total = envelope.total;
+        stateLogAktivitas.totalHalaman = envelope.totalHalaman;
+        stateLogAktivitas.ukuran = envelope.ukuran;
+
+        renderTabelLogAktivitas(envelope.items);
+        renderPaginationLogAktivitas();
     } catch (error) {
         console.error("Gagal memuat log aktivitas:", error);
         tbody.innerHTML = `
@@ -727,7 +781,26 @@ window.muatLogAktivitas = async function () {
     }
 };
 
-window.eksekusiHapus = async function () {
+function renderPaginationLogAktivitas() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationLogAktivitas",
+        halaman: stateLogAktivitas.halaman,
+        totalHalaman: stateLogAktivitas.totalHalaman,
+        total: stateLogAktivitas.total,
+        ukuran: stateLogAktivitas.ukuran,
+        satuan: "aktivitas",
+        onGanti: function (halamanBaru) {
+            window.muatLogAktivitas(halamanBaru);
+        },
+        onGantiUkuran: function (ukuranBaru) {
+            stateLogAktivitas.ukuran = ukuranBaru;
+            window.muatLogAktivitas(1);
+        },
+    });
+}
+
+window.eksekusiHapusUser = async function () {
     const tipeInput = document.getElementById("hapusTipe");
     const idInput = document.getElementById("hapusId");
     const tipe = tipeInput ? tipeInput.value : "";
@@ -738,7 +811,7 @@ window.eksekusiHapus = async function () {
 
     try {
         await ambilDataUser(url, { method: "DELETE" });
-        tutupModalHapus();
+        tutupModalHapusUser();
         tampilkanAlertUser(
             "Berhasil",
             tipe === "role" ? "Role berhasil dihapus." : "Pengguna berhasil dihapus.",
@@ -746,7 +819,7 @@ window.eksekusiHapus = async function () {
         );
         await window.muatManajemenUser();
     } catch (error) {
-        tutupModalHapus();
+        tutupModalHapusUser();
         tampilkanAlertUser("Gagal Menghapus", error.message, "error");
     }
 };
@@ -776,13 +849,13 @@ function renderTabelBackup(daftar) {
 
     tbody.innerHTML = daftar
         .map(function (berkas) {
-            const url = `${window.API_URL}/backup-db/unduh/${encodeURIComponent(berkas.nama)}`;
+            const namaBerkas = String(berkas.nama || "");
             return `
                 <tr class="hover:bg-emerald-50/40">
                     <td class="px-4 py-3.5 align-top font-medium text-slate-700">
-                        <a class="text-emerald-700 underline-offset-2 hover:underline" href="${escUserHtml(url)}" target="_blank" rel="noopener">
-                            ${escUserHtml(berkas.nama)}
-                        </a>
+                        <button type="button" class="cursor-pointer text-emerald-700 underline-offset-2 hover:underline" onclick="unduhBackupDatabase('${encodeURIComponent(namaBerkas)}')">
+                            <i class="fa-solid fa-download mr-1"></i>${escUserHtml(namaBerkas)}
+                        </button>
                     </td>
                     <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-500">${escUserHtml(berkas.waktu || "-")}</td>
                     <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-500">${escUserHtml(formatUkuranByte(berkas.ukuran))}</td>
@@ -791,6 +864,48 @@ function renderTabelBackup(daftar) {
         })
         .join("");
 }
+
+/* Unduh file .sql lewat fetch (header Bearer dipasang otomatis oleh index.html) */
+window.unduhBackupDatabase = async function (namaTerkode) {
+    let namaBerkas = "";
+    try {
+        namaBerkas = decodeURIComponent(namaTerkode || "");
+    } catch (error) {
+        namaBerkas = String(namaTerkode || "");
+    }
+    if (!namaBerkas) return;
+
+    try {
+        const response = await fetch(
+            `${window.API_URL}/backup-db/unduh/${encodeURIComponent(namaBerkas)}`,
+        );
+
+        if (!response.ok) {
+            let pesan = `Gagal mengunduh file backup (HTTP ${response.status})`;
+            try {
+                const galat = await response.json();
+                if (galat && typeof galat.detail === "string") pesan = galat.detail;
+            } catch (error) {
+                // Respons bukan JSON -> pakai pesan bawaan
+            }
+            throw new Error(pesan);
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const tautan = document.createElement("a");
+        tautan.href = url;
+        tautan.download = namaBerkas;
+        document.body.appendChild(tautan);
+        tautan.click();
+        document.body.removeChild(tautan);
+        setTimeout(function () {
+            URL.revokeObjectURL(url);
+        }, 1000);
+    } catch (error) {
+        tampilkanAlertUser("Gagal Mengunduh", error.message, "error");
+    }
+};
 
 window.muatInfoBackup = async function () {
     const tbody = document.querySelector("#tabelBackup tbody");

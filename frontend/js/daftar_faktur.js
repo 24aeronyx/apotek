@@ -1,5 +1,8 @@
 window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8000";
 let listFakturGlobal = [];
+const UKURAN_HALAMAN_FAKTUR = 10;
+const stateFaktur = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_FAKTUR };
+let timerCariFaktur = null;
 
 function escFakturHtml(nilai) {
     return String(nilai ?? "")
@@ -22,16 +25,37 @@ function setModalDetailFakturVisibility(show) {
     }
 }
 
-async function muatDaftarFaktur() {
+async function muatDaftarFaktur(halaman = stateFaktur.halaman) {
     const tbody = document.querySelector("#tabelDaftarFaktur tbody");
     if (!tbody) return;
 
+    const cari = (document.getElementById("cariFaktur")?.value || "").trim();
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateFaktur.ukuran),
+    });
+    if (cari) params.set("cari", cari);
+
     try {
-        const res = await fetch(`${window.API_URL}/pembelian`); // Endpoint backend list pembelian
+        // Endpoint backend list pembelian (mode terpaginasi karena mengirim parameter halaman)
+        const res = await fetch(`${window.API_URL}/pembelian?${params.toString()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        listFakturGlobal = Array.isArray(data) ? data : [];
+        const envelope = window.ambilEnvelopeHalaman(data, stateFaktur.ukuran);
+
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return muatDaftarFaktur(envelope.totalHalaman);
+        }
+
+        listFakturGlobal = envelope.items;
+        stateFaktur.halaman = envelope.halaman;
+        stateFaktur.total = envelope.total;
+        stateFaktur.totalHalaman = envelope.totalHalaman;
+        stateFaktur.ukuran = envelope.ukuran;
+
         renderTabelFaktur(listFakturGlobal);
+        renderPaginationFaktur();
     } catch (e) {
         console.error("Gagal memuat daftar faktur:", e);
         tbody.innerHTML = `
@@ -42,6 +66,23 @@ async function muatDaftarFaktur() {
             </tr>
         `;
     }
+}
+
+function renderPaginationFaktur() {
+    if (typeof window.renderKontrolHalaman !== "function") return;
+    window.renderKontrolHalaman({
+        wadah: "paginationFaktur",
+        halaman: stateFaktur.halaman,
+        totalHalaman: stateFaktur.totalHalaman,
+        total: stateFaktur.total,
+        ukuran: stateFaktur.ukuran,
+        satuan: "faktur",
+        onGanti: (halamanBaru) => muatDaftarFaktur(halamanBaru),
+        onGantiUkuran: (ukuranBaru) => {
+            stateFaktur.ukuran = ukuranBaru;
+            muatDaftarFaktur(1);
+        },
+    });
 }
 
 function renderTabelFaktur(data) {
@@ -94,15 +135,11 @@ function renderTabelFaktur(data) {
 }
 
 function filterDaftarFaktur() {
-    const keyword = (document.getElementById("cariFaktur")?.value || "")
-        .trim()
-        .toLowerCase();
-    const filtered = listFakturGlobal.filter((f) => {
-        const noFaktur = (f.nomor_faktur || "").toLowerCase();
-        const supplier = (f.nama_supplier || "").toLowerCase();
-        return noFaktur.includes(keyword) || supplier.includes(keyword);
-    });
-    renderTabelFaktur(filtered);
+    if (timerCariFaktur) clearTimeout(timerCariFaktur);
+    timerCariFaktur = setTimeout(() => {
+        timerCariFaktur = null;
+        muatDaftarFaktur(1);
+    }, 350);
 }
 
 // Fungsi membuka modal detail rincian item faktur gaya nota profesional

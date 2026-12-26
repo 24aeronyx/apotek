@@ -1,5 +1,8 @@
 window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8000";
 let chartInstance = null;
+const UKURAN_HALAMAN_DASHBOARD = 10;
+const stateDashboard = { halaman: 1, total: 0, totalHalaman: 1, ukuran: UKURAN_HALAMAN_DASHBOARD };
+const NAMA_BULAN_DASHBOARD = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 window.initDashboard = function() {
     const sekarang = new Date();
@@ -13,8 +16,22 @@ window.initDashboard = function() {
         filterTahun.value = sekarang.getFullYear();
     }
 
-    muatDashboard();
+    muatDashboard(1);
 };
+
+function setTeksDashboard(id, nilai) {
+    const el = document.getElementById(id);
+    if (el) el.innerText = nilai;
+}
+
+function ambilPeriodeDashboard() {
+    const bulan = parseInt(document.getElementById('filterBulan')?.value || '', 10);
+    const tahun = parseInt(document.getElementById('filterTahun')?.value || '', 10);
+    return {
+        bulan: Number.isFinite(bulan) ? bulan : null,
+        tahun: Number.isFinite(tahun) ? tahun : null,
+    };
+}
 
 function tampilkanAlert(judul, pesan) {
     document.getElementById('alertTitle').innerText = judul;
@@ -26,73 +43,47 @@ function tutupModalAlert() {
     document.getElementById('modalAlert').style.display = 'none';
 }
 
-async function muatDashboard() {
+async function muatDashboard(halaman = stateDashboard.halaman) {
+    const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
+    const { bulan, tahun } = ambilPeriodeDashboard();
+    const halamanTarget = Math.max(1, Number(halaman) || 1);
+    const params = new URLSearchParams({
+        halaman: String(halamanTarget),
+        ukuran: String(stateDashboard.ukuran),
+    });
+    if (bulan) params.set('bulan', String(bulan));
+    if (tahun) params.set('tahun', String(tahun));
+
     try {
-        const response = await fetch(`${window.API_URL}/laporan/harian`);
-        const data = await response.json();
+        const response = await fetch(`${window.API_URL}/laporan/harian?${params.toString()}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const envelope = window.ambilEnvelopeHalaman(payload, stateDashboard.ukuran);
 
-        const bulanAktif = parseInt(document.getElementById('filterBulan').value);
-        const tahunAktif = parseInt(document.getElementById('filterTahun').value);
-
-        const namaBulanList = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-
-        const dataBulanIni = data.filter(item => {
-            if (!item.waktu) return false;
-            const parts = item.waktu.split(' ')[0].split('-');
-            if (parts.length === 3) {
-                const tahunData = parseInt(parts[0]);
-                const bulanData = parseInt(parts[1]);
-                return tahunData === tahunAktif && bulanData === bulanAktif;
-            }
-            return false;
-        });
-
-        if (dataBulanIni.length === 0) {
-            document.getElementById('statTotalTransaksi').innerText = 0;
-            document.getElementById('statTotalItem').innerText = 0;
-            document.getElementById('statTotalOmzet').innerText = 'Rp 0';
-            document.getElementById('statTotalLaba').innerText = 'Rp 0';
-            renderGrafikOmzet([], []);
-            
-            const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
-            if (tbodyLaporan) {
-                tbodyLaporan.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi pada periode ${namaBulanList[bulanAktif - 1]} ${tahunAktif}.</td></tr>`;
-            }
-            return;
+        if (envelope.items.length === 0 && halamanTarget > envelope.totalHalaman) {
+            return muatDashboard(envelope.totalHalaman);
         }
 
-        let totalTransaksi = dataBulanIni.length;
-        let totalItemTerjual = 0;
-        let totalOmzet = 0;
-        let totalLabaBersih = 0;
-        let groupedDataPerHari = {};
+        stateDashboard.halaman = envelope.halaman;
+        stateDashboard.total = envelope.total;
+        stateDashboard.totalHalaman = envelope.totalHalaman;
+        stateDashboard.ukuran = envelope.ukuran;
 
-        dataBulanIni.forEach(item => {
-            totalItemTerjual += item.total_item;
-            totalOmzet += item.grand_total || 0;
-            
-            let labaTransaksi = item.total_laba ?? item.perkiraan_laba ?? item.estimasi_laba ?? 0; 
-            totalLabaBersih += labaTransaksi;
+        const ringkasan = payload.ringkasan || {};
+        setTeksDashboard('statTotalTransaksi', ringkasan.total_transaksi ?? envelope.total);
+        setTeksDashboard('statTotalItem', ringkasan.total_item ?? 0);
+        setTeksDashboard('statTotalOmzet', 'Rp ' + Number(ringkasan.total_omzet || 0).toLocaleString('id-ID'));
+        setTeksDashboard('statTotalLaba', 'Rp ' + Number(ringkasan.total_laba || 0).toLocaleString('id-ID'));
 
-            let tanggalSaja = item.waktu.split(' ')[0];
-            if (!groupedDataPerHari[tanggalSaja]) {
-                groupedDataPerHari[tanggalSaja] = 0;
-            }
-            groupedDataPerHari[tanggalSaja] += (item.grand_total || 0);
-        });
-
-        document.getElementById('statTotalTransaksi').innerText = totalTransaksi;
-        document.getElementById('statTotalItem').innerText = totalItemTerjual;
-        document.getElementById('statTotalOmzet').innerText = 'Rp ' + totalOmzet.toLocaleString('id-ID');
-        document.getElementById('statTotalLaba').innerText = 'Rp ' + totalLabaBersih.toLocaleString('id-ID');
-
-        // Render langsung ke tabel HTML riwayat laporan
-        const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
+        // Render halaman aktif tabel riwayat laporan
         if (tbodyLaporan) {
-            tbodyLaporan.innerHTML = '';
-            dataBulanIni.forEach(row => {
-                let labaRow = row.total_laba ?? row.perkiraan_laba ?? row.estimasi_laba ?? 0;
-                tbodyLaporan.innerHTML += `
+            if (envelope.items.length === 0) {
+                const namaBulan = NAMA_BULAN_DASHBOARD[(bulan || 1) - 1] || '-';
+                tbodyLaporan.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi pada periode ${namaBulan} ${tahun || ''}.</td></tr>`;
+            } else {
+                tbodyLaporan.innerHTML = envelope.items.map(row => {
+                    let labaRow = row.total_laba ?? row.perkiraan_laba ?? row.estimasi_laba ?? 0;
+                    return `
                     <tr class="transition-colors hover:bg-slate-50/80">
                         <td class="px-4 py-3 font-semibold text-slate-800">#${row.id_nota}</td>
                         <td class="px-4 py-3">${row.kasir || '-'}</td>
@@ -102,23 +93,42 @@ async function muatDashboard() {
                         <td class="px-4 py-3 text-right font-semibold text-emerald-700">Rp ${labaRow.toLocaleString('id-ID')}</td>
                     </tr>
                 `;
-            });
+                }).join('');
+            }
         }
 
-        let sortedDates = Object.keys(groupedDataPerHari).sort((a, b) => new Date(a) - new Date(b));
+        renderPaginationDashboard();
+
+        const grafik = Array.isArray(payload.grafik_harian) ? payload.grafik_harian : [];
         if (typeof Chart !== 'undefined') {
-            renderGrafikOmzet(sortedDates, sortedDates.map(date => groupedDataPerHari[date]));
+            renderGrafikOmzet(grafik.map(titik => titik.tanggal), grafik.map(titik => Number(titik.omzet) || 0));
         } else {
             console.warn('Chart.js belum tersedia, grafik tidak ditampilkan.');
         }
 
     } catch (error) {
         console.error("Gagal memuat dashboard:", error);
-        const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
         if (tbodyLaporan) {
             tbodyLaporan.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-rose-500">Gagal terhubung ke server backend.</td></tr>';
         }
     }
+}
+
+function renderPaginationDashboard() {
+    if (typeof window.renderKontrolHalaman !== 'function') return;
+    window.renderKontrolHalaman({
+        wadah: 'paginationDashboard',
+        halaman: stateDashboard.halaman,
+        totalHalaman: stateDashboard.totalHalaman,
+        total: stateDashboard.total,
+        ukuran: stateDashboard.ukuran,
+        satuan: 'transaksi',
+        onGanti: (halamanBaru) => muatDashboard(halamanBaru),
+        onGantiUkuran: (ukuranBaru) => {
+            stateDashboard.ukuran = ukuranBaru;
+            muatDashboard(1);
+        },
+    });
 }
 
 function renderGrafikOmzet(labels, dataOmzet) {

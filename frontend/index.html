@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>POS Apotek Modern - Kasir</title>
+<link rel="icon" href="/static/images/logo.png" />
     <!-- CSS Utama (style.css = komponen halaman lama, app.css = hasil build Tailwind) & FontAwesome -->
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/css/app.css" />
@@ -137,7 +138,56 @@
         pointer-events: auto;
         visibility: visible;
       }
+
+      /* Sidebar off-canvas (drawer) untuk layar kecil */
+      @media (max-width: 1023px) {
+        #apotekSidebar {
+          position: fixed;
+          top: 0;
+          bottom: 0;
+          left: 0;
+          width: 268px !important;
+          transform: translateX(-105%);
+          transition: transform 0.25s ease;
+          z-index: 60;
+        }
+        #apotekSidebar.sidebar-terbuka {
+          transform: translateX(0);
+        }
+        #btnToggleSidebar {
+          display: none;
+        }
+        #apotekSidebar.is-collapsed .sidebar-label,
+        #apotekSidebar.is-expanded .sidebar-label {
+          display: inline-flex;
+        }
+        #apotekSidebar.is-collapsed .brand-text,
+        #apotekSidebar.is-expanded .brand-text {
+          display: flex;
+        }
+        #apotekSidebar.is-collapsed .nav-group-label,
+        #apotekSidebar.is-expanded .nav-group-label {
+          display: block;
+        }
+        #apotekSidebar.is-collapsed .nav-link {
+          justify-content: flex-start;
+          padding: 0.65rem 0.75rem;
+        }
+        #apotekSidebar.is-collapsed .nav-group-divider {
+          display: none;
+        }
+        #accountPopupMenu {
+          left: 14px;
+          bottom: 86px;
+          width: 240px;
+        }
+        #floatingAlertBox.notif-box {
+          right: 16px;
+          bottom: 16px;
+        }
+      }
     </style>
+    <script src="/static/js/pagination.js"></script>
   </head>
   <body
     class="flex h-screen overflow-hidden bg-slate-100/80 font-sans text-slate-800 antialiased"
@@ -413,25 +463,43 @@
       </div>
     </aside>
 
+    <!-- Overlay gelap saat drawer sidebar mobile terbuka -->
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-[55] hidden bg-slate-950/50 backdrop-blur-[2px] lg:hidden"
+      onclick="tutupSidebarMobile()"
+      aria-hidden="true"
+    ></div>
+
     <!-- KONTEN UTAMA DI KANAN -->
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
       <header
-        class="flex items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 px-6 py-3 backdrop-blur-xs"
+        class="flex items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 py-3 backdrop-blur-xs lg:gap-4 lg:px-6"
       >
-        <h2
-          id="pageTitle"
-          class="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-900"
-        >
-          <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80"
+        <div class="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onclick="bukaSidebarMobile()"
+            aria-label="Buka menu navigasi"
+            class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 lg:hidden"
           >
-            <i class="fa-solid fa-cash-register text-sm"></i>
-          </span>
-          <span>Kasir Apotek</span>
-        </h2>
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <h2
+            id="pageTitle"
+            class="flex min-w-0 items-center gap-2.5 text-base font-semibold tracking-tight text-slate-900 sm:text-lg"
+          >
+            <span
+              class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80 sm:flex"
+            >
+              <i class="fa-solid fa-cash-register text-sm"></i>
+            </span>
+            <span class="truncate">Kasir Apotek</span>
+          </h2>
+        </div>
         <span
           id="userInfo"
-          class="inline-flex max-w-[220px] items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-1.5 text-[13px] font-medium text-emerald-900"
+          class="hidden max-w-[220px] items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-1.5 text-[13px] font-medium text-emerald-900 sm:inline-flex"
         >
           <i class="fa-solid fa-user-circle text-emerald-600"></i>
           <span id="headerUserName" class="truncate">Pengguna</span>
@@ -440,7 +508,7 @@
 
       <!-- Area Konten (Tempat file HTML di-load secara dinamis) -->
       <main
-        class="content-area flex-1 overflow-y-auto bg-slate-50 p-5 lg:p-6"
+        class="content-area flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-5 lg:p-6"
         id="contentArea"
       >
         <!-- Default memuat halaman kasir saat pertama dibuka -->
@@ -783,8 +851,29 @@
         const sidebar = document.getElementById("apotekSidebar");
         const popup = document.getElementById("accountPopupMenu");
         if (!sidebar || !popup) return;
+        // Di layar kecil posisi popup diatur CSS (menempel drawer), jangan pakai style inline
+        if (window.innerWidth < 1024) {
+          popup.style.left = "";
+          return;
+        }
         const rect = sidebar.getBoundingClientRect();
         popup.style.left = `${Math.round(rect.right + 10)}px`;
+      }
+
+      /* Drawer sidebar untuk layar kecil */
+      function bukaSidebarMobile() {
+        const sidebar = document.getElementById("apotekSidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        if (!sidebar) return;
+        sidebar.classList.add("sidebar-terbuka");
+        if (overlay) overlay.classList.remove("hidden");
+      }
+
+      function tutupSidebarMobile() {
+        const sidebar = document.getElementById("apotekSidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        if (sidebar) sidebar.classList.remove("sidebar-terbuka");
+        if (overlay) overlay.classList.add("hidden");
       }
 
       function toggleSidebarMode() {
@@ -857,6 +946,7 @@
         if (!HALAMAN_VALID.has(url)) {
           url = "/pages/kasir.html";
         }
+        tutupSidebarMobile();
         if (currentUrl === url) {
           return;
         }
@@ -933,7 +1023,7 @@
       }
 
       async function evaluatScriptDinamis(url) {
-        const scriptsToLoad = ["/static/components/table_component.js"];
+        const scriptsToLoad = [];
 
         if (url.includes("/pages/master_obat.html")) {
           scriptsToLoad.push("/static/js/master_obat.js");
@@ -1035,7 +1125,21 @@
                 <span class="font-bold">${totalExpired} batch</span>
               </div>
             `;
-            alertBox.classList.add("active");
+            let sudahDitutup = false;
+            try {
+              sudahDitutup = sessionStorage.getItem("apotek_alert_ditutup") === "1";
+            } catch (error) {
+              sudahDitutup = false;
+            }
+
+            if (sudahDitutup) {
+              alertBox.classList.remove("active");
+            } else {
+              alertBox.classList.add("active");
+              // Kartu melayang menutupi panel pembayaran kasir, jadi ditutup otomatis.
+              if (window.__timerFloatingAlert) clearTimeout(window.__timerFloatingAlert);
+              window.__timerFloatingAlert = setTimeout(tutupFloatingAlert, 12000);
+            }
           } else {
             alertBox.classList.remove("active");
           }
@@ -1103,7 +1207,17 @@
       }
 
       function tutupFloatingAlert() {
-        document.getElementById("floatingAlertBox").classList.remove("active");
+        const kotak = document.getElementById("floatingAlertBox");
+        if (kotak) kotak.classList.remove("active");
+        if (window.__timerFloatingAlert) {
+          clearTimeout(window.__timerFloatingAlert);
+          window.__timerFloatingAlert = null;
+        }
+        try {
+          sessionStorage.setItem("apotek_alert_ditutup", "1");
+        } catch (error) {
+          // sessionStorage tidak tersedia -> abaikan
+        }
       }
 
       function logoutApotek() {

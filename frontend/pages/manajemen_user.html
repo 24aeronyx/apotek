@@ -1,7 +1,7 @@
 <div class="mx-auto w-full max-w-[1280px] space-y-5">
   <!-- Header & Toolbar Manajemen User -->
   <section
-    class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-6 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]"
+    class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-4 py-4 sm:px-6 sm:py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]"
   >
     <div
       class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl"
@@ -33,7 +33,7 @@
 
   <!-- Card Tabel Pengguna -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
   >
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -52,7 +52,7 @@
 
     <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
       <table
-        class="table-master tbl-modern w-full border-collapse text-left text-[13.5px]"
+        class="table-master tbl-modern w-full min-w-[680px] border-collapse text-left text-[13.5px]"
         id="tabelUser"
       >
         <thead>
@@ -74,11 +74,13 @@
         </tbody>
       </table>
     </div>
+
+    <div id="paginationUser" class="mt-4"></div>
   </section>
 
   <!-- Card Tabel Role -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
   >
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -98,7 +100,7 @@
 
     <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
       <table
-        class="table-master tbl-modern w-full border-collapse text-left text-[13.5px]"
+        class="table-master tbl-modern w-full min-w-[680px] border-collapse text-left text-[13.5px]"
         id="tabelRole"
       >
         <thead>
@@ -124,7 +126,7 @@
 
   <!-- Card Log Aktivitas -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
   >
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -165,7 +167,7 @@
 
     <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
       <table
-        class="table-master tbl-modern w-full border-collapse text-left text-[13px]"
+        class="table-master tbl-modern w-full min-w-[680px] border-collapse text-left text-[13px]"
         id="tabelLogAktivitas"
       >
         <thead>
@@ -188,11 +190,13 @@
         </tbody>
       </table>
     </div>
+
+    <div id="paginationLogAktivitas" class="mt-4"></div>
   </section>
 
   <!-- Card Backup Database -->
   <section
-    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+    class="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
   >
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -233,7 +237,7 @@
     </div>
 
     <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
-      <table class="table-master tbl-modern w-full border-collapse text-left text-[13px]" id="tabelBackup">
+      <table class="table-master tbl-modern w-full min-w-[680px] border-collapse text-left text-[13px]" id="tabelBackup">
         <thead>
           <tr
             class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
@@ -261,7 +265,7 @@
   onclick="if (event.target === this) tutupModalUser();"
 >
   <div
-    class="modal-content w-full max-w-[520px] rounded-3xl border border-slate-200/80 bg-white p-6 shadow-pop"
+    class="modal-content max-h-[90vh] overflow-y-auto w-full max-w-[520px] rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-pop"
   >
     <div
       class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
@@ -396,7 +400,7 @@
   onclick="if (event.target === this) tutupModalRole();"
 >
   <div
-    class="modal-content max-h-[85vh] w-full max-w-[620px] overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-6 shadow-pop"
+    class="modal-content max-h-[85vh] w-full max-w-[620px] overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-pop"
   >
     <div
       class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
@@ -481,10 +485,10 @@
 <div
   id="modalHapus"
   class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
-  onclick="if (event.target === this) tutupModalHapus();"
+  onclick="if (event.target === this) tutupModalHapusUser();"
 >
   <div
-    class="modal-content w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-pop"
+    class="modal-content max-h-[90vh] overflow-y-auto w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 text-center shadow-pop"
   >
     <div
       class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-2xl text-rose-600"
@@ -502,14 +506,14 @@
     <div class="flex justify-center gap-2.5">
       <button
         type="button"
-        onclick="tutupModalHapus()"
+        onclick="tutupModalHapusUser()"
         class="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
       >
         Batal
       </button>
       <button
         type="button"
-        onclick="eksekusiHapus()"
+        onclick="eksekusiHapusUser()"
         class="flex-1 cursor-pointer rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
       >
         Ya, Hapus
@@ -525,7 +529,7 @@
   onclick="if (event.target === this) tutupModalAlertUser();"
 >
   <div
-    class="modal-content w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-pop"
+    class="modal-content max-h-[90vh] overflow-y-auto w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 text-center shadow-pop"
   >
     <div
       id="alertUserIcon"

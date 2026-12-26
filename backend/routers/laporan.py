@@ -66,7 +66,7 @@ def detail_transaksi(sale_id: int, user: User = Depends(require_permission("akse
         grand_total = 0
 
         for sale_item, medicine in items:
-            harga_satuan = getattr(sale_item, "harga_satuan", None)
+            harga_satuan = getattr(sale_item, "harga_jual", None)
             if harga_satuan is None:
                 harga_satuan = medicine.harga_jual
 

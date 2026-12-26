@@ -28,17 +28,29 @@ def buat_retur_penjualan(data: ReturPenjualanCreate):
             if item.jumlah <= 0:
                 raise HTTPException(status_code=400, detail="Jumlah item retur harus lebih dari 0.")
 
+            kondisi = (item.kondisi or "").strip().lower()
+            if kondisi not in ("layak", "rusak"):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Kondisi obat harus 'layak' atau 'rusak'.",
+                )
+            if kondisi == "layak" and not item.nomor_batch:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Nomor batch wajib diisi untuk obat dengan kondisi layak.",
+                )
+
             # 2. Simpan rincian item retur
             r_item = ItemReturPenjualan(
                 retur_id=retur_baru.id,
                 medicine_id=item.medicine_id,
                 jumlah=item.jumlah,
-                kondisi=item.kondisi,
+                kondisi=kondisi,
             )
             db.add(r_item)
 
             # 3. Jika kondisi obat masih layak jual, kembalikan stok ke batch/inventaris
-            if item.kondisi.lower() == "layak" and item.nomor_batch:
+            if kondisi == "layak" and item.nomor_batch:
                 batch = (
                     db.query(InventoryBatch)
                     .filter(

@@ -89,6 +89,9 @@ def create_medicine(data: MedicineCreate):
             kategori=data.kategori,
             harga_jual=data.harga_jual,
             gambar=getattr(data, "gambar", None),
+            stok_minimum=(
+                data.stok_minimum if getattr(data, "stok_minimum", None) is not None else 5
+            ),
             is_active=getattr(data, "is_active", True),
         )
         db.add(new_medicine)
@@ -118,6 +121,8 @@ def update_medicine(obat_id: int, data: MedicineUpdate):
             medicine.kategori = data.kategori
         if data.harga_jual is not None:
             medicine.harga_jual = data.harga_jual
+        if getattr(data, "stok_minimum", None) is not None:
+            medicine.stok_minimum = data.stok_minimum
         if data.gambar is not None:
             medicine.gambar = data.gambar
         if getattr(data, "is_active", None) is not None:

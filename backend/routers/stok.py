@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func
+from sqlalchemy import String, func
 from sqlalchemy.orm import Session, joinedload
 
 from backend.database import SessionLocal
@@ -134,7 +134,7 @@ def get_kartu_stok(obat_id: int, tanggal: str | None = None):
                     KartuStok.tanggal < end_dt,
                 )
             except ValueError:
-                query = query.filter(func.cast(KartuStok.tanggal, str).startswith(tanggal))
+                query = query.filter(func.cast(KartuStok.tanggal, String).startswith(tanggal))
 
         riwayat = query.order_by(KartuStok.id.asc()).all()
 

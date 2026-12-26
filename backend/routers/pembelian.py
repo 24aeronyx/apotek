@@ -80,6 +80,8 @@ def tambah_pembelian_stok(data: PembelianRequest, db: Session = Depends(get_db))
                     tanggal_kedaluwarsa=item.tanggal_kedaluwarsa,
                 )
                 db.add(new_batch)
+                # flush agar item berikutnya dengan nomor_batch sama menemukan batch ini
+                db.flush()
                 stok_terkini = item.jumlah
 
             kartu = KartuStok(

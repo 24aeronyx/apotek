@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
 from backend.database import SessionLocal
-from backend.models import Supplier
+from backend.models import Purchase, Supplier
 from backend.schemas import SupplierCreate
 
 router = APIRouter(tags=["Supplier"])
@@ -43,6 +43,15 @@ def delete_supplier(supplier_id: int):
         sup = db.query(Supplier).filter(Supplier.id == supplier_id).first()
         if not sup:
             raise HTTPException(status_code=404, detail="Supplier tidak ditemukan")
+
+        dipakai = (
+            db.query(Purchase).filter(Purchase.supplier_id == supplier_id).first()
+        )
+        if dipakai:
+            raise HTTPException(
+                status_code=400,
+                detail="Supplier tidak bisa dihapus karena memiliki riwayat pembelian",
+            )
 
         db.delete(sup)
         db.commit()

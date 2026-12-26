@@ -1,71 +1,93 @@
-from pydantic import BaseModel
 from datetime import date
-from typing import List, Optional
-    
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+
+
 class ItemKeranjang(BaseModel):
     id_obat: int
-    jumlah: int
+    jumlah: int = Field(..., gt=0)
+
 
 class TransaksiKasir(BaseModel):
     kasir: str
     keranjang: List[ItemKeranjang]
-    
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
-    
+
+
 class RegisterRequest(BaseModel):
     username: str
     password: str
-    permissions: dict = {"akses_kasir": True, "akses_stok": False, "akses_laporan": False}
-    
+    permissions: Dict[str, bool] = Field(
+        default_factory=lambda: {
+            "akses_kasir": True,
+            "akses_stok": False,
+            "akses_laporan": False,
+        }
+    )
+
+
 class MedicineCreate(BaseModel):
     nama: str
-    kategori: str
-    harga_jual: float
+    kategori: str = "Umum"
+    harga_jual: float = Field(..., ge=0)
     gambar: Optional[str] = None
+    stok_minimum: int = Field(default=5, ge=0)
+    is_active: bool = True
+
 
 class MedicineUpdate(BaseModel):
     nama: Optional[str] = None
     kategori: Optional[str] = None
-    harga_jual: Optional[float] = None
+    harga_jual: Optional[float] = Field(default=None, ge=0)
     gambar: Optional[str] = None
-    
+    stok_minimum: Optional[int] = Field(default=None, ge=0)
+    is_active: Optional[bool] = None
+
+
 class PembelianCreate(BaseModel):
     medicine_id: int
     nomor_batch: str
-    jumlah_stok: int
-    harga_beli: float
+    jumlah_stok: int = Field(..., gt=0)
+    harga_beli: float = Field(..., ge=0)
     tanggal_kedaluwarsa: date
-    
+
+
 class ItemBeliSchema(BaseModel):
     medicine_id: int
     nomor_batch: str
-    jumlah: int
-    harga_beli_satuan: int
-    tanggal_kedaluwarsa: str  # Format: "YYYY-MM-DD"
+    jumlah: int = Field(..., gt=0)
+    harga_beli_satuan: int = Field(..., ge=0)
+    tanggal_kedaluwarsa: date  # Format JSON: "YYYY-MM-DD"
+
 
 class PembelianRequest(BaseModel):
     supplier_id: int
     nomor_faktur: str
     tanggal_faktur: date
     tanggal_jatuh_tempo: Optional[date] = None
-    diskon_nominal: Optional[float] = 0.0
+    diskon_nominal: Optional[float] = Field(default=0.0, ge=0)
     termasuk_ppn: Optional[bool] = False
-    user_pembuat: str
+    user_pembuat: Optional[str] = None
     items: List[ItemBeliSchema]
+
 
 class SupplierCreate(BaseModel):
     nama_supplier: str
-    kontak: str = None
-    telepon: str = None
-    alamat: str = None
-    
+    kontak: Optional[str] = None
+    telepon: Optional[str] = None
+    alamat: Optional[str] = None
+
+
 class ItemReturSchema(BaseModel):
     medicine_id: int
-    jumlah: int
+    jumlah: int = Field(..., gt=0)
     kondisi: str  # "layak" atau "rusak"
-    nomor_batch: str = None # Jika ingin dikembalikan ke batch tertentu
+    nomor_batch: Optional[str] = None
+
 
 class ReturPenjualanCreate(BaseModel):
     nomor_faktur_penjualan: str

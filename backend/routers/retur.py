@@ -1,15 +1,19 @@
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, ItemReturPenjualan, KartuStok, ReturPenjualan
+from backend.routers.user import require_permission
 from backend.schemas import ReturPenjualanCreate
 
 router = APIRouter(tags=["Retur"])
 
 
 @router.post("/retur-penjualan", status_code=status.HTTP_201_CREATED)
-def buat_retur_penjualan(data: ReturPenjualanCreate):
+def buat_retur_penjualan(
+    data: ReturPenjualanCreate,
+    _user=Depends(require_permission("retur")),
+):
     db = SessionLocal()
     try:
         waktu_sekarang = datetime.now()
@@ -102,7 +106,10 @@ def buat_retur_penjualan(data: ReturPenjualanCreate):
 
 
 @router.get("/obat/{medicine_id}/batches")
-def get_batches_by_obat(medicine_id: int):
+def get_batches_by_obat(
+    medicine_id: int,
+    _user=Depends(require_permission("retur")),
+):
     db = SessionLocal()
     try:
         batches = (

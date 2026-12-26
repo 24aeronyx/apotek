@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine, Purchase, PurchaseItem
+from backend.routers.user import require_permission
 from backend.schemas import PembelianRequest
 
 router = APIRouter(tags=["Pembelian"])
@@ -18,7 +19,11 @@ def get_db():
 
 
 @router.post("/pembelian", status_code=status.HTTP_201_CREATED)
-def tambah_pembelian_stok(data: PembelianRequest, db: Session = Depends(get_db)):
+def tambah_pembelian_stok(
+    data: PembelianRequest,
+    db: Session = Depends(get_db),
+    _user=Depends(require_permission("pembelian")),
+):
     try:
         subtotal_keseluruhan = 0
         waktu_sekarang = datetime.now()
@@ -115,7 +120,10 @@ def tambah_pembelian_stok(data: PembelianRequest, db: Session = Depends(get_db))
 
 
 @router.get("/pembelian")
-def get_daftar_pembelian(db: Session = Depends(get_db)):
+def get_daftar_pembelian(
+    db: Session = Depends(get_db),
+    _user=Depends(require_permission("pembelian", "daftar_faktur")),
+):
     purchases = (
         db.query(Purchase)
         .options(joinedload(Purchase.supplier))
@@ -137,7 +145,11 @@ def get_daftar_pembelian(db: Session = Depends(get_db)):
 
 
 @router.get("/pembelian/{pembelian_id}")
-def get_detail_pembelian(pembelian_id: int, db: Session = Depends(get_db)):
+def get_detail_pembelian(
+    pembelian_id: int,
+    db: Session = Depends(get_db),
+    _user=Depends(require_permission("pembelian", "daftar_faktur")),
+):
     purchase = (
         db.query(Purchase)
         .options(

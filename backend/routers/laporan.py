@@ -8,7 +8,9 @@ router = APIRouter(tags=["Laporan"])
 
 
 @router.get("/laporan/harian")
-def lihat_laporan(user: User = Depends(require_permission("akses_laporan"))):
+def lihat_laporan(
+    user: User = Depends(require_permission("dashboard", "kasir")),
+):
     db = SessionLocal()
     try:
         agg_items = (
@@ -48,7 +50,10 @@ def lihat_laporan(user: User = Depends(require_permission("akses_laporan"))):
 
 
 @router.get("/laporan/detail/{sale_id}")
-def detail_transaksi(sale_id: int, user: User = Depends(require_permission("akses_laporan"))):
+def detail_transaksi(
+    sale_id: int,
+    user: User = Depends(require_permission("dashboard", "kasir")),
+):
     db = SessionLocal()
     try:
         sale = db.query(Sale).filter(Sale.id == sale_id).first()

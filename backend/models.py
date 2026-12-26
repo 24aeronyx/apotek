@@ -35,6 +35,18 @@ class JSONEncodedDict(TypeDecorator):
         return {}
 
 
+class Role(Base):
+    __tablename__ = "roles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    nama_role = Column(String(50), unique=True, index=True)
+    deskripsi = Column(String(255), nullable=True)
+    permissions = Column(JSONEncodedDict, default=lambda: {})
+    dibuat_pada = Column(DateTime, default=datetime.now)
+
+    pengguna = relationship("User", back_populates="role")
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -42,6 +54,17 @@ class User(Base):
     username = Column(String(50), unique=True, index=True)
     password_hash = Column(String(255))
     permissions = Column(JSONEncodedDict, default=lambda: {})
+    role_id = Column(Integer, ForeignKey("roles.id"), nullable=True)
+    role = relationship("Role", back_populates="pengguna")
+
+
+class AuthSession(Base):
+    __tablename__ = "sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    token = Column(String(128), unique=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    dibuat_pada = Column(DateTime, default=datetime.now)
 
 
 class Medicine(Base):

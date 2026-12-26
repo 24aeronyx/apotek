@@ -94,3 +94,29 @@ class ReturPenjualanCreate(BaseModel):
     alasan: str
     user_penerima: str
     items: List[ItemReturSchema]
+
+
+class RoleCreate(BaseModel):
+    nama_role: str
+    deskripsi: Optional[str] = None
+    permissions: Dict[str, bool] = Field(default_factory=dict)
+
+
+class RoleUpdate(BaseModel):
+    nama_role: Optional[str] = None
+    deskripsi: Optional[str] = None
+    permissions: Optional[Dict[str, bool]] = None
+
+
+class UserCreate(BaseModel):
+    username: str
+    password: str = Field(..., min_length=3)
+    role_id: Optional[int] = None
+    permissions: Dict[str, bool] = Field(default_factory=dict)
+
+
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    password: Optional[str] = Field(default=None, min_length=3)
+    role_id: Optional[int] = None
+    permissions: Optional[Dict[str, bool]] = None

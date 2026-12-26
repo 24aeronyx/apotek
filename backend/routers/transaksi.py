@@ -1,16 +1,20 @@
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine, Sale, SaleItem
+from backend.routers.user import require_permission
 from backend.schemas import TransaksiKasir
 
 router = APIRouter(tags=["Transaksi"])
 
 
 @router.post("/transaksi", status_code=status.HTTP_201_CREATED)
-def proses_transaksi(data: TransaksiKasir):
+def proses_transaksi(
+    data: TransaksiKasir,
+    _user=Depends(require_permission("kasir")),
+):
     db = SessionLocal()
 
     try:

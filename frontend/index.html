@@ -322,6 +322,22 @@
               <span class="sidebar-label truncate">Kartu Stok Harian</span>
             </a>
           </li>
+
+          <li class="nav-group-divider" aria-hidden="true"></li>
+          <li class="nav-group-label">Pengaturan</li>
+          <li>
+            <a
+              class="nav-link"
+              href="#/pages/manajemen_user.html"
+              title="Manajemen User"
+              data-title="Manajemen User &amp; Hak Akses"
+              data-icon="fa-user-shield"
+              onclick="muatHalaman('/pages/manajemen_user.html', this); return false;"
+            >
+              <i class="fa-solid fa-user-shield"></i>
+              <span class="sidebar-label truncate">Manajemen User</span>
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -352,8 +368,10 @@
               class="truncate text-[13px] font-semibold text-white"
               >Pengguna</span
             >
-            <span class="mt-0.5 text-[11px] text-emerald-300/80"
-              >Akun aktif &middot; Menu</span
+            <span
+              id="sidebarUserRole"
+              class="mt-0.5 text-[11px] text-emerald-300/80"
+              >Akun aktif</span
             >
           </span>
           <i
@@ -540,7 +558,146 @@
         "/pages/supplier.html",
         "/pages/dashboard.html",
         "/pages/kartu_stok.html",
+        "/pages/manajemen_user.html",
       ]);
+
+      /* --- Sesi login: token Bearer otomatis untuk semua fetch --- */
+      const STORAGE_TOKEN = "token_apotek";
+      const STORAGE_PERMISSIONS = "permissions_apotek";
+      const STORAGE_ROLE = "role_apotek";
+
+      // Peta halaman -> key permission menu (sinkron dengan backend/permissions.py)
+      const PETA_MENU_HALAMAN = {
+        "/pages/kasir.html": "kasir",
+        "/pages/retur.html": "retur",
+        "/pages/master_obat.html": "master_obat",
+        "/pages/stok_opname.html": "stok_opname",
+        "/pages/pembelian.html": "pembelian",
+        "/pages/daftar_faktur.html": "daftar_faktur",
+        "/pages/supplier.html": "supplier",
+        "/pages/dashboard.html": "dashboard",
+        "/pages/kartu_stok.html": "kartu_stok",
+        "/pages/manajemen_user.html": "manajemen_user",
+      };
+
+      function hapusSesiLokal() {
+        localStorage.removeItem("user_apotek");
+        localStorage.removeItem(STORAGE_TOKEN);
+        localStorage.removeItem(STORAGE_PERMISSIONS);
+        localStorage.removeItem(STORAGE_ROLE);
+      }
+
+      (function pasangFetchBerToken() {
+        const fetchAsli = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          const opsi = Object.assign({}, init);
+          const headers = new Headers(opsi.headers || {});
+          const url =
+            typeof input === "string" ? input : (input && input.url) || "";
+          const token = localStorage.getItem(STORAGE_TOKEN);
+
+          if (token && !headers.has("Authorization")) {
+            const keServerSendiri =
+              url.startsWith("/") ||
+              url.startsWith(window.location.origin) ||
+              url.includes("127.0.0.1:8000") ||
+              url.includes("localhost:8000");
+            if (keServerSendiri) {
+              headers.set("Authorization", "Bearer " + token);
+            }
+          }
+          opsi.headers = headers;
+
+          return fetchAsli(input, opsi).then(function (res) {
+            if (res.status === 401) {
+              hapusSesiLokal();
+              window.location.href = "/pages/login.html";
+            }
+            return res;
+          });
+        };
+      })();
+
+      function ambilPermissionsLokal() {
+        try {
+          const data = JSON.parse(
+            localStorage.getItem(STORAGE_PERMISSIONS) || "{}",
+          );
+          return data && typeof data === "object" ? data : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function terapkanAksesMenu(permissions) {
+        const perms = permissions || {};
+        document.querySelectorAll(".sidebar-menu a").forEach(function (tautan) {
+          const onclick = tautan.getAttribute("onclick") || "";
+          const halaman = Object.keys(PETA_MENU_HALAMAN).find(function (path) {
+            return onclick.includes(path);
+          });
+          const keyMenu = halaman ? PETA_MENU_HALAMAN[halaman] : null;
+          const item = tautan.closest("li");
+          const boleh = !keyMenu || Boolean(perms[keyMenu]);
+
+          if (item) item.classList.toggle("hidden", !boleh);
+          tautan.classList.toggle("hidden", !boleh);
+        });
+
+        // Sembunyikan label grup yang seluruh menunya tidak diizinkan
+        document
+          .querySelectorAll(".sidebar-menu > li.nav-group-label")
+          .forEach(function (label) {
+            let kosong = true;
+            let node = label.nextElementSibling;
+            while (node && !node.classList.contains("nav-group-label")) {
+              if (
+                !node.classList.contains("nav-group-divider") &&
+                !node.classList.contains("hidden")
+              ) {
+                kosong = false;
+                break;
+              }
+              node = node.nextElementSibling;
+            }
+            label.classList.toggle("hidden", kosong);
+            const pembatas = label.previousElementSibling;
+            if (pembatas && pembatas.classList.contains("nav-group-divider")) {
+              pembatas.classList.toggle("hidden", kosong);
+            }
+          });
+      }
+
+      function halamanDiizinkan(url, permissions) {
+        const keyMenu = PETA_MENU_HALAMAN[url];
+        if (!keyMenu) return true;
+        return Boolean((permissions || {})[keyMenu]);
+      }
+
+      function halamanPertamaDiizinkan(permissions) {
+        return (
+          Object.keys(PETA_MENU_HALAMAN).find(function (path) {
+            return halamanDiizinkan(path, permissions);
+          }) || ""
+        );
+      }
+
+      async function segarkanSesi() {
+        try {
+          const res = await fetch(window.location.origin + "/me");
+          if (!res.ok) return null;
+          const data = await res.json();
+          localStorage.setItem(
+            STORAGE_PERMISSIONS,
+            JSON.stringify(data.permissions || {}),
+          );
+          localStorage.setItem(STORAGE_ROLE, data.role || "");
+          return data;
+        } catch (error) {
+          console.error("Gagal menyegarkan sesi:", error);
+          return null;
+        }
+      }
 
       function escHtml(nilai) {
         return String(nilai ?? "")
@@ -761,6 +918,8 @@
           scriptsToLoad.push("/static/js/dashboard.js");
         } else if (url.includes("/pages/kartu_stok.html")) {
           scriptsToLoad.push("/static/js/kartu_stok.js");
+        } else if (url.includes("/pages/manajemen_user.html")) {
+          scriptsToLoad.push("/static/js/manajemen_user.js");
         } else if (url.includes("/pages/kasir.html")) {
           scriptsToLoad.push("/static/js/struk.js");
           scriptsToLoad.push("/static/app.js");
@@ -797,6 +956,9 @@
         } else if (url.includes("/pages/retur.html")) {
           if (typeof window.muatDropdownObatRetur === "function")
             window.muatDropdownObatRetur();
+        } else if (url.includes("/pages/manajemen_user.html")) {
+          if (typeof window.muatManajemenUser === "function")
+            window.muatManajemenUser();
         }
       }
 
@@ -912,7 +1074,16 @@
       }
 
       function logoutApotek() {
+        const token = localStorage.getItem(STORAGE_TOKEN);
+        if (token) {
+          fetch(`${window.location.origin}/logout`, { method: "POST" }).catch(
+            function () {},
+          );
+        }
         localStorage.removeItem("user_apotek");
+        localStorage.removeItem(STORAGE_TOKEN);
+        localStorage.removeItem(STORAGE_PERMISSIONS);
+        localStorage.removeItem(STORAGE_ROLE);
         localStorage.removeItem(STORAGE_HALAMAN_AKTIF);
         window.location.href = "/pages/login.html";
       }
@@ -948,6 +1119,15 @@
           window.location.href = "/pages/login.html";
           return;
         }
+
+        // Sesi lama (login sebelum RBAC aktif): user_apotek ada tapi token kosong
+        // → bersihkan sisa localStorage dan paksa login ulang.
+        if (!localStorage.getItem(STORAGE_TOKEN)) {
+          hapusSesiLokal();
+          window.location.href = "/pages/login.html";
+          return;
+        }
+
         const displayName = user.trim();
         document.getElementById("headerUserName").textContent = displayName;
         document.getElementById("sidebarUserName").textContent = displayName;
@@ -955,11 +1135,49 @@
         document.getElementById("sidebarUserInitial").textContent =
           displayName.charAt(0).toUpperCase() || "U";
 
+        terapkanAksesMenu(ambilPermissionsLokal());
         syncSidebarToggleIcon();
         syncAccountPopupPosition();
-        muatHalaman(ambilHalamanTersimpan());
+
+        const izinLokal = ambilPermissionsLokal();
+        const halamanTarget = ambilHalamanTersimpan();
+        if (halamanDiizinkan(halamanTarget, izinLokal)) {
+          muatHalaman(halamanTarget);
+        } else {
+          const cadanganLokal = halamanPertamaDiizinkan(izinLokal);
+          if (cadanganLokal) muatHalaman(cadanganLokal);
+        }
         cekPeringatanGlobal();
         setInterval(cekPeringatanGlobal, 300000);
+
+        // Segarkan permission dari server agar perubahan role langsung terasa
+        segarkanSesi().then(function (sesi) {
+          if (!sesi) return;
+          const permissions = sesi.permissions || {};
+          terapkanAksesMenu(permissions);
+
+          const roleAktif = localStorage.getItem(STORAGE_ROLE);
+          const labelRole = document.getElementById("sidebarUserRole");
+          if (labelRole) {
+            labelRole.textContent = roleAktif ? `Role: ${roleAktif}` : "Akun aktif";
+          }
+
+          const halamanAktif = currentUrl || ambilHalamanTersimpan();
+          if (!halamanAktif || !halamanDiizinkan(halamanAktif, permissions)) {
+            const cadangan = halamanPertamaDiizinkan(permissions);
+            if (cadangan) {
+              muatHalaman(cadangan);
+            } else {
+              const area = document.getElementById("contentArea");
+              if (area) {
+                const kotak = document.createElement("div");
+                kotak.className = "mx-auto max-w-lg rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900";
+                kotak.textContent = "Akun ini belum memiliki akses ke menu apa pun. Hubungi Admin untuk pengaturan role.";
+                area.replaceChildren(kotak);
+              }
+            }
+          }
+        });
       });
     </script>
   </body>

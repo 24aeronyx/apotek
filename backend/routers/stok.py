@@ -1,11 +1,12 @@
 from datetime import date, datetime, timedelta
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import String, func
 from sqlalchemy.orm import Session, joinedload
 
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine
+from backend.routers.user import get_current_user, require_permission
 
 router = APIRouter(prefix="/stok", tags=["Stok Opname & Kartu Stok"])
 
@@ -25,7 +26,10 @@ def get_db():
 
 
 @router.get("/riwayat/{medicine_id}")
-def get_riwayat_stok(medicine_id: int):
+def get_riwayat_stok(
+    medicine_id: int,
+    _user=Depends(require_permission("stok_opname", "kartu_stok")),
+):
     db = SessionLocal()
     try:
         medicine = (
@@ -49,7 +53,10 @@ def get_riwayat_stok(medicine_id: int):
 
 
 @router.post("/opname", status_code=status.HTTP_200_OK)
-def proses_stok_opname(data: OpnameRequest):
+def proses_stok_opname(
+    data: OpnameRequest,
+    _user=Depends(require_permission("stok_opname")),
+):
     db = SessionLocal()
     try:
         if data.stok_fisik_baru < 0:
@@ -105,7 +112,11 @@ def proses_stok_opname(data: OpnameRequest):
 
 
 @router.get("/kartu-stok/{obat_id}")
-def get_kartu_stok(obat_id: int, tanggal: str | None = None):
+def get_kartu_stok(
+    obat_id: int,
+    tanggal: str | None = None,
+    _user=Depends(require_permission("kartu_stok")),
+):
     db = SessionLocal()
     try:
         medicine = (
@@ -177,7 +188,7 @@ def get_kartu_stok(obat_id: int, tanggal: str | None = None):
 
 
 @router.get("/peringatan/stok-expired")
-def get_peringatan_stok_expired():
+def get_peringatan_stok_expired(_user=Depends(get_current_user)):
     db = SessionLocal()
     try:
         medicines = (

@@ -1,13 +1,18 @@
 import os
-import shutil
+import re
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.database import engine
-from backend.models import Base
+from sqlalchemy import inspect, text
+
+from backend.database import SessionLocal, engine
+from backend.models import Base, Role, User
+from backend.permissions import DESKRIPSI_ROLE_BAWAAN, ROLE_BAWAAN
 from backend.routers import (
     laporan,
     obat,
@@ -18,8 +23,51 @@ from backend.routers import (
     transaksi,
     user,
 )
+from backend.routers.user import require_permission
 
 Base.metadata.create_all(bind=engine)
+
+
+def pastikan_skema_role() -> None:
+    # Migrasi ringan idempotent: kolom users.role_id + seed role bawaan.
+    inspector = inspect(engine)
+    kolom_users = {kolom["name"] for kolom in inspector.get_columns("users")}
+    if "role_id" not in kolom_users:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN role_id INT NULL"))
+
+    db = SessionLocal()
+    try:
+        for nama_role, permissions in ROLE_BAWAAN.items():
+            if not db.query(Role).filter(Role.nama_role == nama_role).first():
+                db.add(
+                    Role(
+                        nama_role=nama_role,
+                        deskripsi=DESKRIPSI_ROLE_BAWAAN.get(nama_role),
+                        permissions=permissions,
+                    )
+                )
+        db.commit()
+
+        admin = db.query(Role).filter(Role.nama_role == "Admin").first()
+        if admin:
+            akun_lama = (
+                db.query(User)
+                .filter(User.role_id.is_(None))
+                .order_by(User.id.asc())
+                .first()
+            )
+            if akun_lama:
+                akun_lama.role_id = admin.id
+                db.commit()
+    finally:
+        db.close()
+
+
+pastikan_skema_role()
+EKSTENSI_GAMBAR_DIIZINKAN = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+UKURAN_MAKS_GAMBAR = 5 * 1024 * 1024
+
 app = FastAPI()
 
 # 1. Pastikan folder gambar backend tersedia
@@ -121,6 +169,11 @@ def halaman_retur():
     return FileResponse("frontend/pages/retur.html")
 
 
+@app.get("/pages/manajemen_user.html")
+def halaman_manajemen_user():
+    return FileResponse("frontend/pages/manajemen_user.html")
+
+
 # --- ROUTER BACKEND ---
 app.include_router(obat.router)
 app.include_router(laporan.router)
@@ -133,16 +186,43 @@ app.include_router(retur.router)
 
 
 @app.post("/upload-gambar")
-def upload_gambar(file: UploadFile = File(...)):
+def upload_gambar(
+    file: UploadFile = File(...),
+    _user=Depends(require_permission("master_obat")),
+):
     try:
-        safe_name = os.path.basename(file.filename or "upload.bin")
-        file_path = os.path.join("backend", "static", "images", safe_name)
+        nama_asli = os.path.basename(file.filename or "")
+        ekstensi = os.path.splitext(nama_asli)[1].lower()
+
+        if ekstensi not in EKSTENSI_GAMBAR_DIIZINKAN:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Format gambar tidak didukung. Gunakan salah satu: "
+                    + ", ".join(sorted(EKSTENSI_GAMBAR_DIIZINKAN))
+                ),
+            )
+
+        isi = file.file.read()
+        if len(isi) > UKURAN_MAKS_GAMBAR:
+            raise HTTPException(
+                status_code=413,
+                detail="Ukuran gambar maksimal 5 MB.",
+            )
+
+        # Nama file selalu dibuat unik (slug + uuid) agar tidak menimpa file lain.
+        slug = re.sub(r"[^a-z0-9]+", "-", os.path.splitext(nama_asli)[0].lower())
+        slug = slug.strip("-")[:60] or "gambar"
+        nama_aman = f"{slug}-{uuid4().hex[:12]}{ekstensi}"
+        file_path = os.path.join("backend", "static", "images", nama_aman)
 
         with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            buffer.write(isi)
 
         return {
-            "url_gambar": f"http://127.0.0.1:8000/backend-static/images/{safe_name}"
+            "url_gambar": f"http://127.0.0.1:8000/backend-static/images/{nama_aman}"
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

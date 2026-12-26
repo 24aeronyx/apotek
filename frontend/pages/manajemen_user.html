@@ -1,0 +1,385 @@
+<div class="mx-auto w-full max-w-[1280px] space-y-5">
+  <!-- Header & Toolbar Manajemen User -->
+  <section
+    class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-6 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]"
+  >
+    <div
+      class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl"
+    ></div>
+    <div class="relative flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200"
+        >
+          <i class="fa-solid fa-user-shield text-base"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-bold tracking-tight">Manajemen User &amp; Hak Akses</h3>
+          <p class="text-xs text-emerald-100/75">
+            Atur akun pengguna, role, serta menu yang boleh dibuka tiap role.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-tambah inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.99]"
+        onclick="bukaModalTambahUser()"
+      >
+        <i class="fa-solid fa-plus"></i> Tambah Pengguna
+      </button>
+    </div>
+  </section>
+
+  <!-- Card Tabel Pengguna -->
+  <section
+    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-bold text-slate-900">Daftar Pengguna</h4>
+        <p class="text-xs text-slate-500">
+          Gunakan tombol edit untuk memindahkan role atau mengganti password.
+        </p>
+      </div>
+      <span
+        class="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-500"
+      >
+        <i class="fa-solid fa-users text-emerald-600"></i>
+        Akses per Role
+      </span>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <table
+        class="table-master tbl-modern w-full border-collapse text-left text-[13.5px]"
+        id="tabelUser"
+      >
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="w-[22%] px-4 py-3.5">Username</th>
+            <th class="w-[16%] px-4 py-3.5">Role</th>
+            <th class="w-[47%] px-4 py-3.5">Menu Diizinkan</th>
+            <th class="w-[15%] px-4 py-3.5 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-600">
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-400">
+              Memuat data pengguna...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Card Tabel Role -->
+  <section
+    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-bold text-slate-900">Daftar Role</h4>
+        <p class="text-xs text-slate-500">
+          Role menentukan menu apa saja yang bisa dibuka pengguna.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+        onclick="bukaModalTambahRole()"
+      >
+        <i class="fa-solid fa-plus"></i> Tambah Role
+      </button>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <table
+        class="table-master tbl-modern w-full border-collapse text-left text-[13.5px]"
+        id="tabelRole"
+      >
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="w-[20%] px-4 py-3.5">Nama Role</th>
+            <th class="w-[36%] px-4 py-3.5">Deskripsi</th>
+            <th class="w-[24%] px-4 py-3.5">Menu Diizinkan</th>
+            <th class="w-[20%] px-4 py-3.5 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-600">
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-400">
+              Memuat data role...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- Modal Form Tambah/Edit Pengguna -->
+<div
+  id="modalUser"
+  class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+  onclick="if (event.target === this) tutupModalUser();"
+>
+  <div
+    class="modal-content w-full max-w-[520px] rounded-3xl border border-slate-200/80 bg-white p-6 shadow-pop"
+  >
+    <div
+      class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
+    >
+      <h3
+        id="modalUserTitle"
+        class="text-base font-bold tracking-tight text-slate-900"
+      >
+        Tambah Pengguna
+      </h3>
+      <button
+        type="button"
+        aria-label="Tutup modal"
+        onclick="tutupModalUser()"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+      >
+        &times;
+      </button>
+    </div>
+
+    <form id="formUser" onsubmit="simpanUser(event)" class="space-y-4">
+      <input type="hidden" id="userId" />
+
+      <div class="form-group">
+        <label
+          for="inputUsernameUser"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Username <span class="text-rose-600">*</span>
+        </label>
+        <input
+          type="text"
+          id="inputUsernameUser"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Contoh: kasir2"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label
+          for="inputPasswordUser"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Password
+        </label>
+        <input
+          type="text"
+          id="inputPasswordUser"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Minimal 3 karakter"
+        />
+        <p id="catatanPasswordUser" class="mt-1.5 text-[11px] text-slate-400">
+          Password wajib diisi saat membuat pengguna baru.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label
+          for="selectRoleUser"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Role
+        </label>
+        <select
+          id="selectRoleUser"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+        >
+          <option value="">Tanpa role (pakai izin lama)</option>
+        </select>
+      </div>
+
+      <div class="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onclick="tutupModalUser()"
+          class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="cursor-pointer rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+        >
+          Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Form Tambah/Edit Role + Matriks Akses -->
+<div
+  id="modalRole"
+  class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+  onclick="if (event.target === this) tutupModalRole();"
+>
+  <div
+    class="modal-content max-h-[85vh] w-full max-w-[620px] overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-6 shadow-pop"
+  >
+    <div
+      class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
+    >
+      <h3
+        id="modalRoleTitle"
+        class="text-base font-bold tracking-tight text-slate-900"
+      >
+        Tambah Role
+      </h3>
+      <button
+        type="button"
+        aria-label="Tutup modal"
+        onclick="tutupModalRole()"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+      >
+        &times;
+      </button>
+    </div>
+
+    <form id="formRole" onsubmit="simpanRole(event)" class="space-y-4">
+      <input type="hidden" id="roleId" />
+
+      <div class="form-group">
+        <label
+          for="inputNamaRole"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Nama Role <span class="text-rose-600">*</span>
+        </label>
+        <input
+          type="text"
+          id="inputNamaRole"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Contoh: Apoteker Senior"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label
+          for="inputDeskripsiRole"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Deskripsi
+        </label>
+        <input
+          type="text"
+          id="inputDeskripsiRole"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Keterangan singkat role"
+        />
+      </div>
+
+      <div class="form-group">
+        <p class="mb-2 text-[13px] font-semibold text-slate-700">Hak Akses Menu</p>
+        <div
+          id="matriksAksesRole"
+          class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+        ></div>
+      </div>
+
+      <div class="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onclick="tutupModalRole()"
+          class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="cursor-pointer rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+        >
+          Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<!-- Modal Konfirmasi Hapus (User / Role) -->
+<div
+  id="modalHapus"
+  class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+  onclick="if (event.target === this) tutupModalHapus();"
+>
+  <div
+    class="modal-content w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-pop"
+  >
+    <div
+      class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-2xl text-rose-600"
+    >
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <h3 id="hapusJudul" class="text-base font-bold text-slate-900">
+      Konfirmasi Hapus
+    </h3>
+    <p id="hapusPesan" class="mt-1.5 mb-5 text-sm text-slate-500">
+      Apakah Anda yakin ingin menghapus data ini?
+    </p>
+    <input type="hidden" id="hapusTipe" />
+    <input type="hidden" id="hapusId" />
+    <div class="flex justify-center gap-2.5">
+      <button
+        type="button"
+        onclick="tutupModalHapus()"
+        class="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+      >
+        Batal
+      </button>
+      <button
+        type="button"
+        onclick="eksekusiHapus()"
+        class="flex-1 cursor-pointer rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
+      >
+        Ya, Hapus
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Peringatan / Informasi Kustom -->
+<div
+  id="modalAlertUser"
+  class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+  onclick="if (event.target === this) tutupModalAlertUser();"
+>
+  <div
+    class="modal-content w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-pop"
+  >
+    <div
+      id="alertUserIcon"
+      class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-2xl text-sky-600"
+    >
+      <i class="fa-solid fa-circle-info"></i>
+    </div>
+    <h3 id="alertUserTitle" class="text-base font-bold text-slate-900">
+      Informasi
+    </h3>
+    <p id="alertUserMessage" class="mt-1.5 mb-5 text-sm text-slate-500">
+      Pesan sistem...
+    </p>
+    <button
+      type="button"
+      onclick="tutupModalAlertUser()"
+      class="w-full cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    >
+      OK
+    </button>
+  </div>
+</div>
+
+<!-- Memanggil JavaScript Manajemen User -->
+<script src="/static/js/manajemen_user.js"></script>

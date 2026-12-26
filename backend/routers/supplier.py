@@ -1,14 +1,17 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.database import SessionLocal
 from backend.models import Purchase, Supplier
+from backend.routers.user import require_permission
 from backend.schemas import SupplierCreate
 
 router = APIRouter(tags=["Supplier"])
 
 
 @router.get("/suppliers")
-def get_suppliers():
+def get_suppliers(
+    _user=Depends(require_permission("supplier", "pembelian", "daftar_faktur")),
+):
     db = SessionLocal()
     try:
         return db.query(Supplier).order_by(Supplier.nama_supplier.asc()).all()
@@ -17,7 +20,10 @@ def get_suppliers():
 
 
 @router.post("/suppliers", status_code=status.HTTP_201_CREATED)
-def create_supplier(data: SupplierCreate):
+def create_supplier(
+    data: SupplierCreate,
+    _user=Depends(require_permission("supplier")),
+):
     db = SessionLocal()
     try:
         payload = data.model_dump() if hasattr(data, "model_dump") else data.dict()
@@ -37,7 +43,10 @@ def create_supplier(data: SupplierCreate):
 
 
 @router.delete("/suppliers/{supplier_id}")
-def delete_supplier(supplier_id: int):
+def delete_supplier(
+    supplier_id: int,
+    _user=Depends(require_permission("supplier")),
+):
     db = SessionLocal()
     try:
         sup = db.query(Supplier).filter(Supplier.id == supplier_id).first()

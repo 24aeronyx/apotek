@@ -74,6 +74,12 @@ async function prosesLogin(event) {
             tampilPesan('sukses', '<i class="fa-solid fa-circle-check"></i> Login sukses! Mengalihkan...');
 
             localStorage.setItem('user_apotek', result.username);
+            localStorage.setItem('token_apotek', result.token || '');
+            localStorage.setItem('role_apotek', result.role || '');
+            localStorage.setItem(
+                'permissions_apotek',
+                JSON.stringify(result.permissions || {})
+            );
 
             setTimeout(() => {
                 window.location.href = '/';

@@ -1,15 +1,16 @@
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import joinedload
 
 from backend.database import SessionLocal
 from backend.models import Medicine
+from backend.routers.user import require_permission
 from backend.schemas import MedicineCreate, MedicineUpdate
 
 router = APIRouter(tags=["Obat"])
 
 
 @router.get("/obat/cari")
-def cari_obat():
+def cari_obat(_user=Depends(require_permission("master_obat", "kasir", "retur", "pembelian", "stok_opname", "kartu_stok"))):
     db = SessionLocal()
     try:
         medicines = (
@@ -39,7 +40,7 @@ def cari_obat():
 
 
 @router.get("/obat")
-def get_all_medicines():
+def get_all_medicines(_user=Depends(require_permission("master_obat", "kasir", "retur", "pembelian", "stok_opname", "kartu_stok"))):
     db = SessionLocal()
     try:
         medicines = (
@@ -81,7 +82,10 @@ def get_all_medicines():
 
 
 @router.post("/obat", status_code=status.HTTP_201_CREATED)
-def create_medicine(data: MedicineCreate):
+def create_medicine(
+    data: MedicineCreate,
+    _user=Depends(require_permission("master_obat")),
+):
     db = SessionLocal()
     try:
         new_medicine = Medicine(
@@ -108,7 +112,11 @@ def create_medicine(data: MedicineCreate):
 
 
 @router.put("/obat/{obat_id}")
-def update_medicine(obat_id: int, data: MedicineUpdate):
+def update_medicine(
+    obat_id: int,
+    data: MedicineUpdate,
+    _user=Depends(require_permission("master_obat")),
+):
     db = SessionLocal()
     try:
         medicine = db.query(Medicine).filter(Medicine.id == obat_id).first()
@@ -140,7 +148,10 @@ def update_medicine(obat_id: int, data: MedicineUpdate):
 
 
 @router.delete("/obat/{obat_id}")
-def delete_medicine(obat_id: int):
+def delete_medicine(
+    obat_id: int,
+    _user=Depends(require_permission("master_obat")),
+):
     db = SessionLocal()
     try:
         medicine = db.query(Medicine).filter(Medicine.id == obat_id).first()

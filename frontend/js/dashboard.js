@@ -56,7 +56,7 @@ async function muatDashboard() {
             
             const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
             if (tbodyLaporan) {
-                tbodyLaporan.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: #7f8c8d;">Belum ada transaksi pada periode ${namaBulanList[bulanAktif - 1]} ${tahunAktif}.</td></tr>`;
+                tbodyLaporan.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi pada periode ${namaBulanList[bulanAktif - 1]} ${tahunAktif}.</td></tr>`;
             }
             return;
         }
@@ -93,13 +93,13 @@ async function muatDashboard() {
             dataBulanIni.forEach(row => {
                 let labaRow = row.total_laba ?? row.perkiraan_laba ?? row.estimasi_laba ?? 0;
                 tbodyLaporan.innerHTML += `
-                    <tr>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1;"><strong>#${row.id_nota}</strong></td>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1;">${row.kasir || '-'}</td>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1;">${row.waktu || '-'}</td>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1;">${row.total_item} Item</td>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1; text-align: right;">Rp ${(row.grand_total || 0).toLocaleString('id-ID')}</td>
-                        <td style="padding: 12px; border-bottom: 1px solid #ecf0f1; text-align: right; color: #27ae60; font-weight: bold;">Rp ${labaRow.toLocaleString('id-ID')}</td>
+                    <tr class="transition-colors hover:bg-slate-50/80">
+                        <td class="px-4 py-3 font-semibold text-slate-800">#${row.id_nota}</td>
+                        <td class="px-4 py-3">${row.kasir || '-'}</td>
+                        <td class="px-4 py-3">${row.waktu || '-'}</td>
+                        <td class="px-4 py-3">${row.total_item} Item</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-800">Rp ${(row.grand_total || 0).toLocaleString('id-ID')}</td>
+                        <td class="px-4 py-3 text-right font-semibold text-emerald-700">Rp ${labaRow.toLocaleString('id-ID')}</td>
                     </tr>
                 `;
             });
@@ -116,7 +116,7 @@ async function muatDashboard() {
         console.error("Gagal memuat dashboard:", error);
         const tbodyLaporan = document.querySelector('#tabelLaporan tbody');
         if (tbodyLaporan) {
-            tbodyLaporan.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red; padding: 20px;">Gagal terhubung ke server backend.</td></tr>';
+            tbodyLaporan.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-rose-500">Gagal terhubung ke server backend.</td></tr>';
         }
     }
 }

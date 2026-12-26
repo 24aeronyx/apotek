@@ -1,77 +1,223 @@
-<div class="container" style="max-width: 1100px; margin: auto;">
-    <div class="card-section" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #ecf0f1; margin-bottom: 20px;">
-        
-        <h3 style="margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 20px;">Form Retur Penjualan (Pengembalian Obat Pasien)</h3>
-        
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; display: block; margin-bottom: 5px; color: #2c3e50; font-size: 14px;">No. Faktur Penjualan Asal:</label>
-                <input type="text" id="fakturAsal" placeholder="Contoh: #INV-2026-001" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;">
-            </div>
-            <div>
-                <label style="font-weight: bold; display: block; margin-bottom: 5px; color: #2c3e50; font-size: 14px;">Alasan Retur:</label>
-                <input type="text" id="alasanRetur" placeholder="Contoh: Salah resep / Pasien tidak cocok" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;">
-            </div>
+<div class="mx-auto w-full max-w-[1280px] space-y-5">
+  <!-- Header Banner -->
+  <section
+    class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-6 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]"
+  >
+    <div
+      class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl"
+    ></div>
+    <div class="relative flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200"
+        >
+          <i class="fa-solid fa-rotate-left text-base"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-bold tracking-tight">
+            Form Retur Penjualan (Pengembalian Obat Pasien)
+          </h3>
+          <p class="text-xs text-emerald-100/75">
+            Catat pengembalian obat layak jual ke batch asal atau pisahkan
+            barang rusak/expired.
+          </p>
         </div>
+      </div>
 
-        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #ecf0f1; margin-bottom: 20px;">
-            <h4 style="margin-top: 0; color: #2c3e50; font-size: 15px; margin-bottom: 15px;">Item Obat yang Dikembalikan</h4>
-            
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
-                <!-- PENCARIAN OBAT OTOMATIS (AUTOCOMPLETE) -->
-                <div style="flex: 2; min-width: 220px; position: relative;">
-                    <label style="font-size: 13px; font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px;">Cari & Pilih Obat:</label>
-                    <input type="text" id="inputCariObatRetur" placeholder="🔍 Ketik nama obat..." onkeyup="filterDropdownObatRetur()" autocomplete="off" style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box; background: white;">
-                    <input type="hidden" id="selectedMedicineIdRetur">
-                    
-                    <!-- Kotak Dropdown Hasil Pencarian -->
-                    <div id="dropdownHasilObatRetur" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ccc; border-radius: 6px; max-height: 200px; overflow-y: auto; z-index: 99; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"></div>
-                </div>
-
-                <div style="flex: 0.8; min-width: 90px;">
-                    <label style="font-size: 13px; font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px;">Jumlah:</label>
-                    <input type="number" id="jumlahRetur" value="1" min="1" style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;">
-                </div>
-                <div style="flex: 1.2; min-width: 130px;">
-                    <label style="font-size: 13px; font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px;">Kondisi Fisik:</label>
-                    <select id="kondisiObat" onchange="toggleBatchDropdown()" style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;">
-                        <option value="layak">Layak Jual (Masuk Stok)</option>
-                        <option value="rusak">Rusak / Expired (Buang)</option>
-                    </select>
-                </div>
-                <!-- PILIHAN BATCH AKTIF -->
-                <div style="flex: 1.5; min-width: 150px;" id="containerBatchRetur">
-                    <label style="font-size: 13px; font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px;">Pilih No. Batch Asal:</label>
-                    <select id="selectBatchRetur" style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;"></select>
-                </div>
-                <div style="flex: 1; min-width: 110px;">
-                    <button type="button" onclick="tambahItemKeranjangRetur()" style="background: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; height: 38px;"><i class="fa-solid fa-plus"></i> Tambah</button>
-                </div>
-            </div>
-        </div>
-
-        <h4 style="color: #2c3e50; font-size: 16px; margin-bottom: 10px;">Draf Item Retur</h4>
-        <div style="overflow-x: auto;">
-            <table class="table-master" id="tabelDrafRetur" style="width: 100%; border-collapse: collapse; margin-top: 5px;">
-                <thead>
-                    <tr>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa; color: #2c3e50;">Nama Obat</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa; color: #2c3e50;">Jumlah</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa; color: #2c3e50;">Kondisi</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa; color: #2c3e50;">No. Batch Asal</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa; color: #2c3e50; text-align: center;">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td colspan="5" style="text-align: center; padding: 20px;">Belum ada item retur ditambahkan.</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div style="margin-top: 20px; text-align: right;">
-            <button type="button" onclick="prosesSimpanRetur()" style="background: #e67e22; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer;"><i class="fa-solid fa-rotate-left"></i> Proses Retur Penjualan</button>
-        </div>
+      <span
+        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-emerald-100"
+      >
+        <i class="fa-solid fa-shield-halved text-emerald-300"></i>
+        Kontrol Batch Retur
+      </span>
     </div>
+  </section>
+
+  <!-- Card Utama Retur -->
+  <section
+    class="card-section space-y-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <!-- Identitas Faktur & Alasan -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label
+          for="fakturAsal"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          No. Faktur Penjualan Asal
+        </label>
+        <input
+          type="text"
+          id="fakturAsal"
+          placeholder="Contoh: #INV-2026-001"
+          class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+        />
+      </div>
+
+      <div>
+        <label
+          for="alasanRetur"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Alasan Retur
+        </label>
+        <input
+          type="text"
+          id="alasanRetur"
+          placeholder="Contoh: Salah resep / Pasien tidak cocok"
+          class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+        />
+      </div>
+    </div>
+
+    <!-- Form Item Obat yang Dikembalikan -->
+    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h4 class="text-sm font-bold text-slate-900">
+          Item Obat yang Dikembalikan
+        </h4>
+        <span class="text-[11px] font-medium text-slate-400">
+          Pilih kondisi fisik untuk mengatur batch asal
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+        <!-- Pencarian Obat Autocomplete -->
+        <div class="relative lg:col-span-4">
+          <label
+            for="inputCariObatRetur"
+            class="mb-1.5 block text-[12px] font-semibold text-slate-700"
+          >
+            Cari &amp; Pilih Obat
+          </label>
+          <div class="relative">
+            <i
+              class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+            ></i>
+            <input
+              type="text"
+              id="inputCariObatRetur"
+              placeholder="Ketik nama obat..."
+              onkeyup="filterDropdownObatRetur()"
+              autocomplete="off"
+              class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/12"
+            />
+          </div>
+          <input type="hidden" id="selectedMedicineIdRetur" />
+
+          <div
+            id="dropdownHasilObatRetur"
+            class="absolute left-0 right-0 top-[calc(100%+4px)] z-[99] hidden max-h-[220px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+          ></div>
+        </div>
+
+        <div class="lg:col-span-1">
+          <label
+            for="jumlahRetur"
+            class="mb-1.5 block text-[12px] font-semibold text-slate-700"
+          >
+            Jumlah
+          </label>
+          <input
+            type="number"
+            id="jumlahRetur"
+            value="1"
+            min="1"
+            class="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/12"
+          />
+        </div>
+
+        <div class="lg:col-span-3">
+          <label
+            for="kondisiObat"
+            class="mb-1.5 block text-[12px] font-semibold text-slate-700"
+          >
+            Kondisi Fisik
+          </label>
+          <select
+            id="kondisiObat"
+            onchange="toggleBatchDropdown()"
+            class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/12"
+          >
+            <option value="layak">Layak Jual (Masuk Stok)</option>
+            <option value="rusak">Rusak / Expired (Buang)</option>
+          </select>
+        </div>
+
+        <div id="containerBatchRetur" class="lg:col-span-2">
+          <label
+            for="selectBatchRetur"
+            class="mb-1.5 block text-[12px] font-semibold text-slate-700"
+          >
+            Pilih No. Batch Asal
+          </label>
+          <select
+            id="selectBatchRetur"
+            class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/12"
+          ></select>
+        </div>
+
+        <div class="flex items-end lg:col-span-2">
+          <button
+            type="button"
+            onclick="tambahItemKeranjangRetur()"
+            class="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-emerald-700"
+          >
+            <i class="fa-solid fa-plus"></i> Tambah
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draf Item Retur -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-bold text-slate-900">Draf Item Retur</h4>
+        <span class="text-xs text-slate-400">
+          Pastikan jumlah &amp; kondisi sesuai fisik obat
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+        <table
+          class="table-master tbl-modern w-full border-collapse text-left text-[13.5px]"
+          id="tabelDrafRetur"
+        >
+          <thead>
+            <tr
+              class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            >
+              <th class="px-4 py-3.5">Nama Obat</th>
+              <th class="px-4 py-3.5 text-center">Jumlah</th>
+              <th class="px-4 py-3.5">Kondisi</th>
+              <th class="px-4 py-3.5">No. Batch Asal</th>
+              <th class="px-4 py-3.5 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-600">
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                Belum ada item retur ditambahkan.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Submit Action -->
+    <div
+      class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5"
+    >
+      <button
+        type="button"
+        onclick="prosesSimpanRetur()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 active:scale-[0.99]"
+      >
+        <i class="fa-solid fa-rotate-left"></i> Proses Retur Penjualan
+      </button>
+    </div>
+  </section>
 </div>
 
 <script src="/static/js/retur.js"></script>

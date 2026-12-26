@@ -15,213 +15,495 @@
     <!-- Pustaka jsPDF dan Plugin AutoTable -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      /* Penyelarasan rail gelap agar tidak bentrok dengan aturan legacy style.css */
+      #apotekSidebar.is-collapsed {
+        width: 78px;
+      }
+      #apotekSidebar.is-expanded {
+        width: 256px;
+      }
+      #apotekSidebar .sidebar-label,
+      #apotekSidebar .brand-text,
+      #apotekSidebar .nav-group-label {
+        transition: opacity 0.15s ease;
+      }
+      #apotekSidebar.is-collapsed .sidebar-label,
+      #apotekSidebar.is-collapsed .brand-text,
+      #apotekSidebar.is-collapsed .nav-group-label {
+        display: none;
+      }
+      #apotekSidebar.is-collapsed .nav-link {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      #apotekSidebar.is-collapsed .nav-group-divider {
+        display: block;
+      }
+      #apotekSidebar.is-expanded .nav-group-divider {
+        display: none;
+      }
+      #apotekSidebar .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.75rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: rgba(203, 213, 225, 0.85);
+        background: transparent !important;
+        box-shadow: none !important;
+        border: 0 !important;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+      #apotekSidebar .nav-link i {
+        width: 1.25rem;
+        height: 1.25rem;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        color: inherit;
+        flex-shrink: 0;
+      }
+      #apotekSidebar .nav-link:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff;
+      }
+      #apotekSidebar .nav-link.active {
+        background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: 0 10px 20px -10px rgba(16, 185, 129, 0.65) !important;
+      }
+      #apotekSidebar .nav-group-label {
+        margin-top: 0.85rem;
+        margin-bottom: 0.25rem;
+        padding: 0 0.75rem;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(148, 163, 184, 0.65);
+        border-top: 0;
+        gap: 0;
+      }
+      #apotekSidebar .nav-group-label::before {
+        display: none;
+      }
+      #apotekSidebar .nav-group-label:first-child {
+        margin-top: 0.15rem;
+      }
+      #apotekSidebar .nav-group-divider {
+        height: 1px;
+        margin: 0.5rem 0.75rem;
+        background: rgba(148, 163, 184, 0.18);
+      }
+      #apotekSidebar .sidebar-menu::-webkit-scrollbar {
+        width: 4px;
+      }
+      #apotekSidebar .sidebar-menu::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.25);
+        border-radius: 9999px;
+      }
+
+      /* Revamp Floating Alert Card (mengoverride .notif-box legacy) */
+      #floatingAlertBox.notif-box {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 950;
+        width: min(360px, calc(100vw - 32px));
+        border-radius: 22px;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        padding: 16px;
+        box-shadow: 0 22px 48px -18px rgba(15, 23, 42, 0.34);
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+      }
+      #floatingAlertBox.notif-box.active {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+        visibility: visible;
+      }
+    </style>
   </head>
   <body
-    class="flex h-screen overflow-hidden bg-slate-100 font-sans text-slate-800 antialiased"
+    class="flex h-screen overflow-hidden bg-slate-100/80 font-sans text-slate-800 antialiased"
   >
-    <!-- SIDEBAR NAVIGASI KIRI -->
-    <aside class="flex h-screen w-[260px] shrink-0 flex-col bg-slate-900">
-      <div class="flex min-h-0 flex-1 flex-col">
-        <div
-          class="flex items-center gap-3 border-b border-white/5 bg-slate-950/60 px-5 py-4"
-        >
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300"
-          >
-            <i class="fa-solid fa-pills text-lg"></i>
-          </span>
-          <span class="flex flex-col leading-tight">
-            <span class="text-sm font-bold tracking-wide text-white"
-              >POS APOTEK</span
-            >
-            <span class="text-[11px] text-slate-500">Sistem Manajemen</span>
-          </span>
-        </div>
+    <!-- SIDEBAR RAIL GELAP (CLASSY + POP-UP AKUN) -->
+    <aside
+      id="apotekSidebar"
+      class="is-collapsed relative z-30 flex h-screen shrink-0 flex-col border-r border-slate-800/80 bg-[linear-gradient(180deg,#0c1b22_0%,#0f232b_100%)] text-slate-100 shadow-[8px_0_30px_-18px_rgba(2,6,23,0.7)]"
+    >
+      <!-- Terapkan preferensi sidebar tersimpan sebelum paint agar tidak berkedip -->
+      <script>
+        (function () {
+          try {
+            const saved = localStorage.getItem("apotek_sidebar_expanded");
+            if (saved === "1") {
+              const sb = document.getElementById("apotekSidebar");
+              if (sb) {
+                sb.classList.remove("is-collapsed");
+                sb.classList.add("is-expanded");
+              }
+            }
+          } catch (_) {}
+        })();
+      </script>
 
-        <ul class="sidebar-menu flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-          <!-- KELOMPOK 1: TRANSAKSI & OPERASIONAL -->
-          <li class="nav-group-label">Transaksi &amp; Operasional</li>
+      <!-- Tombol Expand / Collapse di tepi rail -->
+      <button
+        type="button"
+        id="btnToggleSidebar"
+        onclick="toggleSidebarMode()"
+        title="Perlebar / ringkas sidebar"
+        aria-label="Perlebar atau ringkas sidebar"
+        class="absolute -right-3 top-7 z-40 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-[11px] text-slate-300 shadow-md transition-colors hover:border-emerald-500/60 hover:bg-emerald-600 hover:text-white"
+      >
+        <i id="iconToggleSidebar" class="fa-solid fa-chevron-right"></i>
+      </button>
+
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 border-b border-white/10 px-4 py-4">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(155deg,#059669_0%,#0f766e_100%)] text-white shadow-[0_10px_22px_-8px_rgba(16,185,129,0.7)] ring-1 ring-inset ring-white/20"
+        >
+          <i class="fa-solid fa-pills text-lg"></i>
+        </span>
+        <span class="brand-text flex min-w-0 flex-col leading-tight">
+          <span class="truncate text-sm font-bold tracking-wide text-white"
+            >POS APOTEK</span
+          >
+          <span class="mt-0.5 truncate text-[11px] text-emerald-300/80"
+            >Emerald Rail</span
+          >
+        </span>
+      </div>
+
+      <!-- Menu Navigasi -->
+      <div class="flex min-h-0 flex-1 flex-col">
+        <ul class="sidebar-menu flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
+          <li class="nav-group-label">Transaksi</li>
           <li>
             <a
               class="nav-link active"
-              href="#"
-              onclick="muatHalaman('/pages/kasir.html', this)"
+              href="#/pages/kasir.html"
+              title="Kasir Utama"
+              data-title="Kasir Apotek"
+              data-icon="fa-cash-register"
+              onclick="muatHalaman('/pages/kasir.html', this); return false;"
             >
-              <i class="fa-solid fa-cash-register"></i> Kasir Utama
+              <i class="fa-solid fa-cash-register"></i>
+              <span class="sidebar-label truncate">Kasir Utama</span>
             </a>
           </li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/pembelian.html', this)"
+              href="#/pages/retur.html"
+              title="Return Penjualan"
+              data-title="Return Penjualan"
+              data-icon="fa-rotate-left"
+              onclick="muatHalaman('/pages/retur.html', this); return false;"
             >
-              <i class="fa-solid fa-truck-ramp-box"></i> Input Stok (Faktur)
-            </a>
-          </li>
-          <li>
-            <a
-              class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/daftar_faktur.html', this)"
-            >
-              <i class="fa-solid fa-file-invoice-dollar"></i> Daftar Faktur Masuk
-            </a>
-          </li>
-          <li>
-            <a
-              class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/retur.html', this)"
-            >
-              <i class="fa-solid fa-rotate-left"></i> Return Penjualan
+              <i class="fa-solid fa-rotate-left"></i>
+              <span class="sidebar-label truncate">Return Penjualan</span>
             </a>
           </li>
 
-          <!-- KELOMPOK 2: MASTER & INVENTARIS -->
-          <li class="nav-group-label">Data &amp; Inventaris</li>
+          <li class="nav-group-divider" aria-hidden="true"></li>
+          <li class="nav-group-label">Persediaan</li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/supplier.html', this)"
+              href="#/pages/master_obat.html"
+              title="Master Obat"
+              data-title="Master Obat"
+              data-icon="fa-boxes-stacked"
+              onclick="muatHalaman('/pages/master_obat.html', this); return false;"
             >
-              <i class="fa-solid fa-truck-field"></i> Data Supplier
+              <i class="fa-solid fa-boxes-stacked"></i>
+              <span class="sidebar-label truncate">Master Obat</span>
             </a>
           </li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/master_obat.html', this)"
+              href="#/pages/stok_opname.html"
+              title="Stok Opname & ED"
+              data-title="Stok Opname & ED"
+              data-icon="fa-boxes-packing"
+              onclick="muatHalaman('/pages/stok_opname.html', this); return false;"
             >
-              <i class="fa-solid fa-boxes-stacked"></i> Master Obat
+              <i class="fa-solid fa-boxes-packing"></i>
+              <span class="sidebar-label truncate">Stok Opname &amp; ED</span>
             </a>
           </li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/stok_opname.html', this)"
+              href="#/pages/pembelian.html"
+              title="Input Stok (Faktur)"
+              data-title="Input Stok (Faktur)"
+              data-icon="fa-truck-ramp-box"
+              onclick="muatHalaman('/pages/pembelian.html', this); return false;"
             >
-              <i class="fa-solid fa-boxes-packing"></i> Stok Opname &amp; ED
+              <i class="fa-solid fa-truck-ramp-box"></i>
+              <span class="sidebar-label truncate">Input Stok (Faktur)</span>
+            </a>
+          </li>
+          <li>
+            <a
+              class="nav-link"
+              href="#/pages/daftar_faktur.html"
+              title="Daftar Faktur Masuk"
+              data-title="Daftar Faktur Masuk"
+              data-icon="fa-file-invoice-dollar"
+              onclick="muatHalaman('/pages/daftar_faktur.html', this); return false;"
+            >
+              <i class="fa-solid fa-file-invoice-dollar"></i>
+              <span class="sidebar-label truncate">Daftar Faktur Masuk</span>
             </a>
           </li>
 
-          <!-- KELOMPOK 3: LAPORAN -->
+          <li class="nav-group-divider" aria-hidden="true"></li>
+          <li class="nav-group-label">Mitra</li>
+          <li>
+            <a
+              class="nav-link"
+              href="#/pages/supplier.html"
+              title="Data Supplier"
+              data-title="Data Supplier"
+              data-icon="fa-truck-field"
+              onclick="muatHalaman('/pages/supplier.html', this); return false;"
+            >
+              <i class="fa-solid fa-truck-field"></i>
+              <span class="sidebar-label truncate">Data Supplier</span>
+            </a>
+          </li>
+
+          <li class="nav-group-divider" aria-hidden="true"></li>
           <li class="nav-group-label">Analitik &amp; Laporan</li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/dashboard.html', this)"
+              href="#/pages/dashboard.html"
+              title="Dashboard & Keuangan"
+              data-title="Dashboard & Keuangan"
+              data-icon="fa-chart-pie"
+              onclick="muatHalaman('/pages/dashboard.html', this); return false;"
             >
-              <i class="fa-solid fa-chart-pie"></i> Dashboard &amp; Keuangan
+              <i class="fa-solid fa-chart-pie"></i>
+              <span class="sidebar-label truncate">Dashboard &amp; Keuangan</span>
             </a>
           </li>
           <li>
             <a
               class="nav-link"
-              href="#"
-              onclick="muatHalaman('/pages/kartu_stok.html', this)"
+              href="#/pages/kartu_stok.html"
+              title="Kartu Stok Harian"
+              data-title="Kartu Stok Harian"
+              data-icon="fa-clock-rotate-left"
+              onclick="muatHalaman('/pages/kartu_stok.html', this); return false;"
             >
-              <i class="fa-solid fa-clock-rotate-left"></i> Kartu Stok Harian
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span class="sidebar-label truncate">Kartu Stok Harian</span>
             </a>
           </li>
         </ul>
       </div>
 
-      <div class="border-t border-white/5 bg-slate-950/60 p-4">
+      <!-- Footer Avatar (Trigger Pop-up Akun & Logout) -->
+      <div class="relative border-t border-white/10 p-3">
         <button
-          class="btn-logout flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500 hover:text-white"
-          onclick="
-            localStorage.removeItem('user_apotek');
-            window.location.href = 'pages/login.html';
-          "
+          type="button"
+          id="btnAccountPopup"
+          onclick="toggleAccountPopup(event)"
+          aria-expanded="false"
+          aria-controls="accountPopupMenu"
+          title="Info akun & keluar"
+          class="flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-white/10"
         >
-          <i class="fa-solid fa-right-from-bracket"></i> Keluar Sistem
+          <span class="relative flex h-11 w-11 shrink-0 items-center justify-center">
+            <span
+              id="sidebarUserInitial"
+              class="flex h-11 w-11 items-center justify-center rounded-full bg-[linear-gradient(155deg,#10b981_0%,#0f766e_100%)] text-sm font-bold uppercase text-white ring-2 ring-white/20"
+              >U</span
+            >
+            <span
+              class="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#0f232b] bg-emerald-400"
+            ></span>
+          </span>
+          <span class="sidebar-label flex min-w-0 flex-1 flex-col leading-tight">
+            <span
+              id="sidebarUserName"
+              class="truncate text-[13px] font-semibold text-white"
+              >Pengguna</span
+            >
+            <span class="mt-0.5 text-[11px] text-emerald-300/80"
+              >Akun aktif &middot; Menu</span
+            >
+          </span>
+          <i
+            class="sidebar-label fa-solid fa-ellipsis-vertical text-xs text-slate-400"
+          ></i>
         </button>
+
+        <!-- Pop-up Menu Akun & Keluar -->
+        <div
+          id="accountPopupMenu"
+          class="fixed bottom-4 left-[88px] z-50 hidden w-60 rounded-2xl border border-slate-200/90 bg-white p-3 text-slate-800 shadow-[0_20px_45px_-15px_rgba(15,23,42,0.35)]"
+        >
+          <div class="border-b border-slate-100 pb-2.5">
+            <span
+              class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-700"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              Akun aktif
+            </span>
+            <p
+              id="popupUserName"
+              class="mt-1 truncate text-sm font-semibold text-slate-900"
+            >
+              Pengguna
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="logoutApotek()"
+            class="btn-logout mt-2.5 flex w-full cursor-pointer items-center justify-between rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2 text-[13px] font-semibold text-rose-700 transition-colors hover:border-rose-200 hover:bg-rose-100"
+          >
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-right-from-bracket text-xs"></i>
+              Keluar dari akun
+            </span>
+            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+          </button>
+        </div>
       </div>
     </aside>
 
     <!-- KONTEN UTAMA DI KANAN -->
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
       <header
-        class="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3.5"
+        class="flex items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 px-6 py-3 backdrop-blur-xs"
       >
         <h2
           id="pageTitle"
-          class="flex items-center gap-2.5 text-lg font-semibold text-slate-800"
+          class="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-900"
         >
-          <i class="fa-solid fa-cash-register text-brand-500"></i> Kasir Apotek
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80"
+          >
+            <i class="fa-solid fa-cash-register text-sm"></i>
+          </span>
+          <span>Kasir Apotek</span>
         </h2>
         <span
           id="userInfo"
-          class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-sm font-medium text-slate-600"
-          ><i class="fa-solid fa-user-circle"></i> Kasir Aktif</span
+          class="inline-flex max-w-[220px] items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-1.5 text-[13px] font-medium text-emerald-900"
         >
+          <i class="fa-solid fa-user-circle text-emerald-600"></i>
+          <span id="headerUserName" class="truncate">Pengguna</span>
+        </span>
       </header>
 
       <!-- Area Konten (Tempat file HTML di-load secara dinamis) -->
       <main
-        class="content-area flex-1 overflow-y-auto bg-slate-100 p-5 lg:p-6"
+        class="content-area flex-1 overflow-y-auto bg-slate-50 p-5 lg:p-6"
         id="contentArea"
       >
         <!-- Default memuat halaman kasir saat pertama dibuka -->
       </main>
+    </div>
 
-    <!-- Floating Widget HTML -->
-    <div id="floatingAlertBox" class="notif-box">
-      <div
-        class="mb-2 flex items-start justify-between gap-3 border-b border-slate-100 pb-2"
-      >
-        <span
-          class="flex items-center gap-2 text-sm font-semibold text-slate-800"
-        >
-          <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
-          Peringatan Sistem
+    <!-- Floating Warning Card (Stok Menipis & Expired) -->
+    <div id="floatingAlertBox" class="notif-box" role="status" aria-live="polite">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
           <span
-            id="alertCountBadge"
-            class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white"
-            >0</span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/80"
           >
-        </span>
+            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+          </span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-slate-900"
+                >Peringatan Stok</span
+              >
+              <span
+                id="alertCountBadge"
+                class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white"
+                >0</span
+              >
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Pantauan batch &amp; batas minimum
+            </p>
+          </div>
+        </div>
         <button
-          class="text-lg leading-none text-slate-400 transition-colors hover:text-slate-600"
+          type="button"
+          aria-label="Tutup peringatan"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
           onclick="tutupFloatingAlert()"
         >
           &times;
         </button>
       </div>
-      <div id="floatingAlertText" class="space-y-1.5 text-slate-600">
+
+      <div
+        id="floatingAlertText"
+        class="mt-3 space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3 text-xs text-slate-600"
+      >
         Memuat peringatan...
       </div>
-      <button
-        class="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
-        onclick="bukaModalDetailAlert()"
-      >
-        Lihat Rincian Obat
-      </button>
+
+      <div class="mt-3 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          class="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+          onclick="bukaModalDetailAlert()"
+        >
+          <i class="fa-solid fa-list-check text-[11px]"></i>
+          Lihat Rincian Obat
+        </button>
+      </div>
     </div>
 
     <div
       id="modalDetailAlert"
-      class="fixed inset-0 z-[10000] hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      class="fixed inset-0 z-[10000] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+      onclick="if (event.target === this) tutupModalDetailAlert();"
     >
       <div
-        class="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-pop"
+        class="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-6 shadow-pop"
       >
         <div
           class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
         >
           <h3
-            class="flex items-center gap-2 text-base font-semibold text-slate-800"
+            class="flex items-center gap-2 text-base font-semibold text-slate-900"
           >
             <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
             Rincian Stok Menipis &amp; Expired
           </h3>
           <button
-            class="text-2xl leading-none text-slate-400 transition-colors hover:text-slate-600"
+            type="button"
+            aria-label="Tutup modal"
+            class="cursor-pointer text-2xl leading-none text-slate-400 transition-colors hover:text-slate-600"
             onclick="tutupModalDetailAlert()"
           >
             &times;
@@ -232,7 +514,8 @@
         </div>
         <div class="mt-5 flex justify-end">
           <button
-            class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+            type="button"
+            class="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
             onclick="tutupModalDetailAlert()"
           >
             Tutup
@@ -240,13 +523,25 @@
         </div>
       </div>
     </div>
-    </div>
+
     <!-- Skrip Pengaturan Sidebar & Muat Halaman Dinamis -->
     <script>
       let currentUrl = "";
       let globalDataAlert = null;
+      const STORAGE_HALAMAN_AKTIF = "apotek_halaman_aktif";
+      const STORAGE_SIDEBAR_EXPANDED = "apotek_sidebar_expanded";
+      const HALAMAN_VALID = new Set([
+        "/pages/kasir.html",
+        "/pages/retur.html",
+        "/pages/master_obat.html",
+        "/pages/stok_opname.html",
+        "/pages/pembelian.html",
+        "/pages/daftar_faktur.html",
+        "/pages/supplier.html",
+        "/pages/dashboard.html",
+        "/pages/kartu_stok.html",
+      ]);
 
-      // Escape teks sebelum dimasukkan ke innerHTML
       function escHtml(nilai) {
         return String(nilai ?? "")
           .replace(/&/g, "&amp;")
@@ -255,58 +550,167 @@
           .replace(/"/g, "&quot;");
       }
 
-      // Fungsi untuk memuat file HTML ke dalam content-area secara dinamis
+      function simpanHalamanAktif(url) {
+        if (!HALAMAN_VALID.has(url)) return;
+        try {
+          localStorage.setItem(STORAGE_HALAMAN_AKTIF, url);
+        } catch (e) {
+          console.warn("Gagal menyimpan halaman aktif:", e);
+        }
+        const targetHash = `#${url}`;
+        if (window.location.hash !== targetHash) {
+          history.replaceState(null, "", targetHash);
+        }
+      }
+
+      function ambilHalamanTersimpan() {
+        const dariHash = decodeURIComponent(
+          window.location.hash.replace(/^#/, ""),
+        );
+        if (HALAMAN_VALID.has(dariHash)) return dariHash;
+
+        try {
+          const dariStorage = localStorage.getItem(STORAGE_HALAMAN_AKTIF);
+          if (HALAMAN_VALID.has(dariStorage)) return dariStorage;
+        } catch (e) {
+          console.warn("Gagal membaca halaman aktif:", e);
+        }
+
+        return "/pages/kasir.html";
+      }
+
+      function syncSidebarToggleIcon() {
+        const sidebar = document.getElementById("apotekSidebar");
+        const icon = document.getElementById("iconToggleSidebar");
+        if (!sidebar || !icon) return;
+        const isExpanded = sidebar.classList.contains("is-expanded");
+        icon.className = isExpanded
+          ? "fa-solid fa-chevron-left"
+          : "fa-solid fa-chevron-right";
+      }
+
+      function syncAccountPopupPosition() {
+        const sidebar = document.getElementById("apotekSidebar");
+        const popup = document.getElementById("accountPopupMenu");
+        if (!sidebar || !popup) return;
+        const rect = sidebar.getBoundingClientRect();
+        popup.style.left = `${Math.round(rect.right + 10)}px`;
+      }
+
+      function toggleSidebarMode() {
+        const sidebar = document.getElementById("apotekSidebar");
+        if (!sidebar) return;
+
+        const isCollapsed = sidebar.classList.contains("is-collapsed");
+        sidebar.classList.toggle("is-collapsed", !isCollapsed);
+        sidebar.classList.toggle("is-expanded", isCollapsed);
+
+        try {
+          localStorage.setItem(
+            STORAGE_SIDEBAR_EXPANDED,
+            isCollapsed ? "1" : "0",
+          );
+        } catch (e) {
+          console.warn("Gagal menyimpan status sidebar:", e);
+        }
+
+        syncSidebarToggleIcon();
+        syncAccountPopupPosition();
+      }
+
+      function toggleAccountPopup(event) {
+        if (event) event.stopPropagation();
+        const popup = document.getElementById("accountPopupMenu");
+        const btn = document.getElementById("btnAccountPopup");
+        if (!popup || !btn) return;
+
+        syncAccountPopupPosition();
+        const isHidden = popup.classList.contains("hidden");
+        popup.classList.toggle("hidden", !isHidden);
+        btn.setAttribute("aria-expanded", String(isHidden));
+      }
+
+      function closeAccountPopup() {
+        const popup = document.getElementById("accountPopupMenu");
+        const btn = document.getElementById("btnAccountPopup");
+        if (popup) popup.classList.add("hidden");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+
+      function perbaruiHeaderHalaman(url, element) {
+        const titleEl = document.getElementById("pageTitle");
+        if (!titleEl) return;
+
+        let linkTarget = element;
+        if (!linkTarget) {
+          document.querySelectorAll(".sidebar-menu a").forEach((a) => {
+            const onclickVal = a.getAttribute("onclick") || "";
+            if (onclickVal.includes(url)) linkTarget = a;
+          });
+        }
+
+        const label =
+          linkTarget?.dataset?.title ||
+          linkTarget?.textContent?.trim() ||
+          "POS Apotek";
+        const icon = linkTarget?.dataset?.icon || "fa-layer-group";
+
+        titleEl.innerHTML = `
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+            <i class="fa-solid ${escHtml(icon)} text-sm"></i>
+          </span>
+          <span>${escHtml(label)}</span>
+        `;
+      }
+
       async function muatHalaman(url, element) {
-        // Jika pengguna mengklik menu halaman yang sedang aktif, abaikan agar tidak reload berulang
+        if (!HALAMAN_VALID.has(url)) {
+          url = "/pages/kasir.html";
+        }
         if (currentUrl === url) {
           return;
         }
-        currentUrl = url;
+        closeAccountPopup();
 
         try {
           const response = await fetch(url);
           if (!response.ok) throw new Error("Gagal memuat halaman.");
           const html = await response.text();
 
-          // Masukkan isi HTML ke area konten
+          currentUrl = url;
+          simpanHalamanAktif(url);
+
           const contentArea = document.getElementById("contentArea");
           contentArea.innerHTML = html;
 
-          // Bersihkan script lama yang melekat khusus halaman dinamis sebelumnya
-          Array.from(document.querySelectorAll("script")).forEach((script) => {
-            if (script.src && script.src.includes("/static/js/")) {
-              script.remove();
-            }
-          });
           Array.from(contentArea.querySelectorAll("script")).forEach((script) =>
             script.remove(),
           );
 
-          // Update status aktif pada menu sidebar
+          let matchedElement = element || null;
           document
             .querySelectorAll(".sidebar-menu a")
             .forEach((a) => a.classList.remove("active"));
-          if (element) {
-            element.classList.add("active");
+
+          if (matchedElement) {
+            matchedElement.classList.add("active");
           } else {
-            // Jika dipanggil otomatis tanpa elemen (seperti saat pertama load), tandai menu yang sesuai
             document.querySelectorAll(".sidebar-menu a").forEach((a) => {
-              if (
-                a.getAttribute("onclick") &&
-                a.getAttribute("onclick").includes(url)
-              ) {
+              const onclickVal = a.getAttribute("onclick") || "";
+              if (onclickVal.includes(url)) {
                 a.classList.add("active");
+                matchedElement = a;
               }
             });
           }
 
-          // Eksekusi ulang script yang ada di dalam file yang dimuat
+          perbaruiHeaderHalaman(url, matchedElement);
           await evaluatScriptDinamis(url);
         } catch (error) {
-          currentUrl = ""; // Reset jika gagal agar bisa diklik ulang
+          currentUrl = "";
           console.error(error);
           document.getElementById("contentArea").innerHTML = `
-            <div class="flex flex-col items-center gap-2 rounded-card border border-rose-200 bg-rose-50 p-10 text-center">
+            <div class="flex flex-col items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center">
               <i class="fa-solid fa-triangle-exclamation text-2xl text-rose-500"></i>
               <h3 class="text-base font-semibold text-rose-700">Gagal Memuat Halaman</h3>
               <p class="text-sm text-rose-600">${escHtml(error.message)}</p>
@@ -319,16 +723,17 @@
           window.__loadedScripts = new Set();
         }
 
-        // Jika script sudah pernah di-load sebelumnya, cukup eksekusi ulang fungsi inisialisasinya tanpa hapus-pasang script tag
         if (window.__loadedScripts.has(src)) {
           return;
         }
 
-        window.__loadedScripts.add(src);
-
         try {
           const response = await fetch(src);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
           const code = await response.text();
+          window.__loadedScripts.add(src);
           const newScript = document.createElement("script");
           newScript.textContent = code;
           document.body.appendChild(newScript);
@@ -338,10 +743,7 @@
       }
 
       async function evaluatScriptDinamis(url) {
-        const scriptsToLoad = [];
-
-        // Selalu muat komponen tabel global agar siap digunakan di halaman mana pun
-        scriptsToLoad.push("/static/components/table_component.js");
+        const scriptsToLoad = ["/static/components/table_component.js"];
 
         if (url.includes("/pages/master_obat.html")) {
           scriptsToLoad.push("/static/js/master_obat.js");
@@ -368,7 +770,6 @@
           await loadScript(src);
         }
 
-        // Panggil fungsi inisialisasi halaman setelah script siap
         if (url.includes("/pages/master_obat.html")) {
           if (typeof window.muatMasterObat === "function")
             window.muatMasterObat();
@@ -390,7 +791,7 @@
           }
         } else if (url.includes("/pages/kartu_stok.html")) {
           if (typeof window.muatMasterObatKartu === "function")
-            window.muatMasterObatKartu(); // Ubah dari muatDropdownObatKartu ke muatMasterObatKartu
+            window.muatMasterObatKartu();
         } else if (url.includes("/pages/kasir.html")) {
           if (typeof window.initKasir === "function") window.initKasir();
         } else if (url.includes("/pages/retur.html")) {
@@ -401,40 +802,63 @@
 
       async function cekPeringatanGlobal() {
         try {
-            const response = await fetch(`${window.location.origin}/stok/peringatan/stok-expired`);
-            if (!response.ok) return;
-            
-            globalDataAlert = await response.json();
-            const totalMenipis = globalDataAlert.stok_menipis ? globalDataAlert.stok_menipis.length : 0;
-            const totalExpired = globalDataAlert.batch_expired ? globalDataAlert.batch_expired.length : 0;
-            const totalKritis = totalMenipis + totalExpired;
+          const response = await fetch(
+            `${window.location.origin}/stok/peringatan/stok-expired`,
+          );
+          if (!response.ok) return;
 
-            const alertBox = document.getElementById('floatingAlertBox');
-            const alertText = document.getElementById('floatingAlertText');
-            const alertBadge = document.getElementById('alertCountBadge');
+          globalDataAlert = await response.json();
+          const totalMenipis = Array.isArray(globalDataAlert.stok_menipis)
+            ? globalDataAlert.stok_menipis.length
+            : 0;
+          const totalExpired = Array.isArray(globalDataAlert.batch_expired)
+            ? globalDataAlert.batch_expired.length
+            : 0;
+          const totalKritis = totalMenipis + totalExpired;
 
-            if (totalKritis > 0) {
-                alertBadge.innerText = totalKritis;
-                alertText.innerHTML = `
-                    <p class="flex items-center gap-2"><i class="fa-solid fa-box-open text-amber-500"></i> <span><b class="font-semibold text-slate-800">${totalMenipis}</b> obat stok menipis.</span></p>
-                    <p class="flex items-center gap-2"><i class="fa-regular fa-calendar-xmark text-rose-500"></i> <span><b class="font-semibold text-slate-800">${totalExpired}</b> batch mendekati/lewat expired.</span></p>
-                `;
-                alertBox.classList.add('active');
-            } else {
-                alertBox.classList.remove('active');
-            }
+          const alertBox = document.getElementById("floatingAlertBox");
+          const alertText = document.getElementById("floatingAlertText");
+          const alertBadge = document.getElementById("alertCountBadge");
+
+          if (!alertBox || !alertText || !alertBadge) return;
+
+          if (totalKritis > 0) {
+            alertBadge.textContent = String(totalKritis);
+            alertText.innerHTML = `
+              <div class="flex items-center justify-between rounded-xl bg-amber-50/90 px-3 py-2 text-amber-900 ring-1 ring-inset ring-amber-200/70">
+                <span class="flex items-center gap-2 font-medium">
+                  <i class="fa-solid fa-box-open text-amber-600"></i>
+                  Stok menipis
+                </span>
+                <span class="font-bold">${totalMenipis} obat</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-rose-50/90 px-3 py-2 text-rose-900 ring-1 ring-inset ring-rose-200/70">
+                <span class="flex items-center gap-2 font-medium">
+                  <i class="fa-regular fa-calendar-xmark text-rose-600"></i>
+                  Batch ED / kritis
+                </span>
+                <span class="font-bold">${totalExpired} batch</span>
+              </div>
+            `;
+            alertBox.classList.add("active");
+          } else {
+            alertBox.classList.remove("active");
+          }
         } catch (error) {
-            console.error("Gagal memuat peringatan global:", error);
+          console.error("Gagal memuat peringatan global:", error);
         }
-    }
-    
+      }
+
       function bukaModalDetailAlert() {
         if (!globalDataAlert) return;
 
         let html = `<h4 class="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><i class="fa-solid fa-box-open text-amber-500"></i> Stok Menipis (Aktif)</h4>`;
 
-        if (!globalDataAlert.stok_menipis || globalDataAlert.stok_menipis.length === 0) {
-          html += `<p class="mb-5 rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada stok menipis.</p>`;
+        if (
+          !globalDataAlert.stok_menipis ||
+          globalDataAlert.stok_menipis.length === 0
+        ) {
+          html += `<p class="mb-5 rounded-xl bg-emerald-50 px-3 py-2.5 text-emerald-800">Aman, tidak ada stok menipis.</p>`;
         } else {
           html += `<div class="mb-5 overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-modern w-full border-collapse text-left text-[13px]">
             <thead><tr><th>Nama Obat</th><th>Kategori</th><th>Sisa Stok</th></tr></thead>
@@ -451,8 +875,11 @@
 
         html += `<h4 class="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Batch Mendekati / Lewat Kedaluwarsa</h4>`;
 
-        if (!globalDataAlert.batch_expired || globalDataAlert.batch_expired.length === 0) {
-          html += `<p class="rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada batch mendekati expired.</p>`;
+        if (
+          !globalDataAlert.batch_expired ||
+          globalDataAlert.batch_expired.length === 0
+        ) {
+          html += `<p class="rounded-xl bg-emerald-50 px-3 py-2.5 text-emerald-800">Aman, tidak ada batch mendekati expired.</p>`;
         } else {
           html += `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-modern w-full border-collapse text-left text-[13px]">
             <thead><tr><th>Nama Obat</th><th>No. Batch</th><th>Stok</th><th>Tgl Expired</th></tr></thead>
@@ -468,27 +895,69 @@
           html += `</tbody></table></div>`;
         }
 
+        const modal = document.getElementById("modalDetailAlert");
         document.getElementById("kontenRincianAlert").innerHTML = html;
-        document.getElementById("modalDetailAlert").style.display = "flex";
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
       }
 
-function tutupModalDetailAlert() {
-    document.getElementById('modalDetailAlert').style.display = 'none';
-}
+      function tutupModalDetailAlert() {
+        const modal = document.getElementById("modalDetailAlert");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
 
-function tutupFloatingAlert() {
-    document.getElementById('floatingAlertBox').classList.remove('active');
-}
+      function tutupFloatingAlert() {
+        document.getElementById("floatingAlertBox").classList.remove("active");
+      }
+
+      function logoutApotek() {
+        localStorage.removeItem("user_apotek");
+        localStorage.removeItem(STORAGE_HALAMAN_AKTIF);
+        window.location.href = "/pages/login.html";
+      }
+
+      document.addEventListener("click", (event) => {
+        const popup = document.getElementById("accountPopupMenu");
+        const btn = document.getElementById("btnAccountPopup");
+        if (!popup || popup.classList.contains("hidden")) return;
+        if (!popup.contains(event.target) && !btn?.contains(event.target)) {
+          closeAccountPopup();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          tutupModalDetailAlert();
+          closeAccountPopup();
+        }
+      });
+
+      window.addEventListener("hashchange", () => {
+        const target = ambilHalamanTersimpan();
+        if (target && target !== currentUrl) {
+          muatHalaman(target);
+        }
+      });
+
+      window.addEventListener("resize", syncAccountPopupPosition);
+
       window.addEventListener("DOMContentLoaded", () => {
         const user = localStorage.getItem("user_apotek");
         if (!user) {
           window.location.href = "/pages/login.html";
           return;
         }
-        document.getElementById("userInfo").innerHTML =
-          `<i class="fa-solid fa-user-circle"></i> ${escHtml(user)}`;
+        const displayName = user.trim();
+        document.getElementById("headerUserName").textContent = displayName;
+        document.getElementById("sidebarUserName").textContent = displayName;
+        document.getElementById("popupUserName").textContent = displayName;
+        document.getElementById("sidebarUserInitial").textContent =
+          displayName.charAt(0).toUpperCase() || "U";
 
-        muatHalaman("/pages/kasir.html");
+        syncSidebarToggleIcon();
+        syncAccountPopupPosition();
+        muatHalaman(ambilHalamanTersimpan());
         cekPeringatanGlobal();
         setInterval(cekPeringatanGlobal, 300000);
       });

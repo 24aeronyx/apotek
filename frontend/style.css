@@ -1,3 +1,17 @@
+/* Urutan cascade layer dokumen ini (style.css dimuat SEBELUM css/app.css di index.html & login.html).
+   Layer pertama yang menyebut nama layer menentukan urutannya:
+   properties < theme < base < legacy < components < utilities
+   - legacy harus DI ATAS base: preflight Tailwind (`* { margin:0; padding:0 }`) kalau menang
+     akan menghapus padding `th, td` dan `.container` halaman lama.
+   - legacy harus DI BAWAH components/utilities: supaya rule lama (body, th/td, #pesan,
+     .modal-overlay, .card, .container) tidak lagi menimpa halaman hasil revamp. */
+@layer properties, theme, base, legacy, components, utilities;
+
+/* Seluruh rule legacy dibungkus @layer legacy agar selalu kalah dari utilities Tailwind
+   (unlayered CSS selalu menang atas CSS ber-layer, itu yang dulu menimpa halaman revamp).
+   Halaman lama tetap memakai rule ini karena markup-nya mengandalkan inline style + class lama. */
+@layer legacy {
+
 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 0; }
 .header { background: white; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
 .header h2 { margin: 0; color: #2c3e50; }
@@ -131,3 +145,5 @@ th {
     font-weight: bold;
     border-bottom: 2px solid #dee2e6; /* Garis bawah yang sedikit lebih tegas */
 }
+
+} /* tutup @layer legacy */

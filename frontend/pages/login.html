@@ -8,58 +8,139 @@
     <link rel="stylesheet" href="/static/css/app.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-login flex min-h-screen items-center justify-center p-5 font-sans text-slate-800 antialiased">
+<body class="bg-login relative flex min-h-dvh items-center justify-center overflow-x-hidden bg-slate-100 p-4 font-sans text-slate-800 antialiased sm:p-6">
 
-<div class="flex w-full max-w-[880px] flex-col overflow-hidden rounded-2xl bg-white shadow-pop md:flex-row">
-    <!-- Panel Samping Sambutan -->
-    <div class="flex flex-1 flex-col items-center justify-center gap-3 bg-[linear-gradient(135deg,#0f172a,#047857)] p-8 text-center text-white md:p-10">
-        <i class="fa-solid fa-pills mb-3 flex h-24 w-24 items-center justify-center rounded-full bg-white text-4xl text-brand-600"></i>
-        <h1 class="text-2xl font-bold tracking-tight">Sistem POS Apotek</h1>
-        <p class="text-sm leading-relaxed text-slate-300">Kelola inventaris master obat, faktur pembelian batch, transaksi kasir, dan laporan keuangan dengan cepat dan terstruktur.</p>
-    </div>
+<main class="relative flex w-full max-w-[940px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_28px_70px_-24px_rgb(15_23_42/0.22)] md:flex-row">
 
-    <!-- Panel Form Login Utama -->
-    <div class="flex flex-1 flex-col justify-center p-8 md:p-10">
-        <h2 class="mb-6 flex items-center gap-2.5 text-xl font-bold text-slate-800">
-            <i class="fa-solid fa-lock text-brand-600"></i> Masuk Akun
-        </h2>
-        <form id="formLogin" onsubmit="prosesLogin(event)" class="space-y-4">
+    <!-- Panel Brand (emerald/teal colorway) -->
+    <section class="relative hidden overflow-hidden bg-[linear-gradient(155deg,#064e3b_0%,#047857_52%,#0f766e_100%)] p-10 text-white md:flex md:w-[46%] md:flex-col md:justify-between">
+        <!-- Pola dot & aksen cahaya halus -->
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] opacity-55 [background-size:18px_18px]"></div>
+        <div class="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-emerald-300/15 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-teal-950/35 blur-2xl"></div>
+
+        <div class="relative">
+            <div class="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium tracking-wide text-emerald-50 backdrop-blur-xs">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+                Apotek Workspace
+            </div>
+
+            <span class="mt-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12 text-emerald-50 ring-1 ring-inset ring-white/25 shadow-inner">
+                <i class="fa-solid fa-pills text-lg"></i>
+            </span>
+            <h1 class="mt-5 text-[26px] font-bold leading-tight tracking-tight">Sistem POS Apotek</h1>
+            <p class="mt-2.5 text-sm leading-relaxed text-emerald-50/85">
+                Kelola inventaris obat, faktur pembelian, transaksi kasir, dan laporan keuangan dalam satu alur kerja.
+            </p>
+        </div>
+
+        <ul class="relative my-8 space-y-3 text-[13.5px] text-emerald-50/95">
+            <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 backdrop-blur-xs">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-400/20 text-xs text-emerald-100">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </span>
+                <span>Stok, batch &amp; kartu stok obat terpantau</span>
+            </li>
+            <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 backdrop-blur-xs">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-400/20 text-xs text-emerald-100">
+                    <i class="fa-solid fa-cash-register"></i>
+                </span>
+                <span>Transaksi kasir cepat &amp; akurat</span>
+            </li>
+            <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 backdrop-blur-xs">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-400/20 text-xs text-emerald-100">
+                    <i class="fa-solid fa-chart-line"></i>
+                </span>
+                <span>Laporan penjualan &amp; laba otomatis</span>
+            </li>
+        </ul>
+
+        <div class="relative flex items-center justify-between border-t border-white/15 pt-4 text-[11px] tracking-wide text-emerald-100/70">
+            <span>POS Apotek &middot; v1.0</span>
+            <span>Emerald Edition</span>
+        </div>
+    </section>
+
+    <!-- Panel Form Login -->
+    <section class="flex flex-1 flex-col justify-center bg-white p-6 sm:p-9 md:p-11">
+
+        <!-- Identitas ringkas untuk layar kecil -->
+        <div class="mb-7 flex items-center gap-3 md:hidden">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+                <i class="fa-solid fa-pills text-base"></i>
+            </span>
+            <span class="flex flex-col leading-tight">
+                <span class="text-sm font-bold tracking-wide text-slate-900">POS APOTEK</span>
+                <span class="text-[11px] text-slate-500">Sistem Manajemen</span>
+            </span>
+        </div>
+
+        <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Autentikasi</span>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Selamat datang kembali</h2>
+            <p class="mt-1 text-sm text-slate-500">Masuk dengan akun apotek Anda untuk melanjutkan.</p>
+        </div>
+
+        <form id="formLogin" onsubmit="prosesLogin(event)" class="mt-7 space-y-4">
             <div>
-                <label for="username" class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">Username</label>
-                <div class="relative">
-                    <i class="fa-solid fa-user pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+                <label for="username" class="mb-1.5 block text-[13px] font-semibold text-slate-700">Username</label>
+                <div class="group relative">
+                    <i class="fa-solid fa-user pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 transition-colors group-focus-within:text-emerald-600"></i>
                     <input
                         type="text"
                         id="username"
+                        name="username"
                         required
-                        placeholder="Masukkan username..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15"
+                        autofocus
+                        autocomplete="username"
+                        placeholder="Masukkan username"
+                        class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
                     >
                 </div>
             </div>
+
             <div>
-                <label for="password" class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">Password</label>
-                <div class="relative">
-                    <i class="fa-solid fa-key pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+                <label for="password" class="mb-1.5 block text-[13px] font-semibold text-slate-700">Password</label>
+                <div class="group relative">
+                    <i class="fa-solid fa-key pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 transition-colors group-focus-within:text-emerald-600"></i>
                     <input
                         type="password"
                         id="password"
+                        name="password"
                         required
-                        placeholder="Masukkan password..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15"
+                        autocomplete="current-password"
+                        placeholder="Masukkan password"
+                        class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
                     >
+                    <button
+                        type="button"
+                        id="tombolMata"
+                        onclick="togglePassword()"
+                        aria-label="Tampilkan password"
+                        class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-emerald-700"
+                    >
+                        <i id="ikonMata" class="fa-solid fa-eye text-sm"></i>
+                    </button>
                 </div>
             </div>
+
             <button
                 type="submit"
-                class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 active:scale-[0.99]"
+                id="tombolLogin"
+                class="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgb(5_150_105/0.75)] transition-all duration-150 hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
             >
-                <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Sistem
+                <i id="ikonTombolLogin" class="fa-solid fa-right-to-bracket"></i>
+                <span id="teksTombolLogin">Masuk ke Sistem</span>
             </button>
         </form>
-        <div id="pesanLogin" class="mt-4 hidden rounded-xl px-3 py-3 text-center text-sm font-semibold"></div>
-    </div>
-</div>
+
+        <div id="pesanLogin" role="status" aria-live="polite" class="mt-4 hidden rounded-xl border px-3.5 py-3 text-[13px] font-medium"></div>
+
+        <p class="mt-7 border-t border-slate-100 pt-5 text-center text-[12px] text-slate-400">
+            Butuh bantuan? Hubungi admin apotek.
+        </p>
+    </section>
+</main>
 
 <!-- Memanggil JavaScript dari file eksternal -->
 <script src="/static/js/login.js"></script>

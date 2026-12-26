@@ -2,49 +2,79 @@ window.API_URL = window.API_URL || window.location.origin || "http://127.0.0.1:8
 let keranjangRetur = [];
 let masterObatListRetur = [];
 
-window.muatMasterObatRetur = async function() {
+function escReturHtml(nilai) {
+    return String(nilai ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+window.muatMasterObatRetur = async function () {
     try {
         const resObat = await fetch(`${window.API_URL}/obat`);
-        masterObatListRetur = await resObat.json();
+        if (!resObat.ok) throw new Error(`HTTP ${resObat.status}`);
+        const data = await resObat.json();
+        masterObatListRetur = Array.isArray(data) ? data : [];
     } catch (e) {
         console.error("Gagal memuat master obat untuk retur:", e);
     }
 };
 
 // Fungsi filter pencarian obat secara instan
-window.filterDropdownObatRetur = function() {
-    const keyword = document.getElementById('inputCariObatRetur').value.toLowerCase();
-    const dropdown = document.getElementById('dropdownHasilObatRetur');
-    
-    if (!keyword.trim()) {
-        dropdown.style.display = 'none';
+window.filterDropdownObatRetur = function () {
+    const keyword = (document.getElementById("inputCariObatRetur")?.value || "")
+        .trim()
+        .toLowerCase();
+    const dropdown = document.getElementById("dropdownHasilObatRetur");
+    if (!dropdown) return;
+
+    if (!keyword) {
+        dropdown.classList.add("hidden");
+        dropdown.innerHTML = "";
         return;
     }
 
-    const filtered = masterObatListRetur.filter(m => m.nama.toLowerCase().includes(keyword) || m.kategori.toLowerCase().includes(keyword));
-    
-    if (filtered.length === 0) {
-        dropdown.innerHTML = '<div style="padding: 10px; color: #7f8c8d; font-size: 13px;">Obat tidak ditemukan</div>';
-        dropdown.style.display = 'block';
-        return;
-    }
-
-    dropdown.innerHTML = '';
-    filtered.forEach(m => {
-        dropdown.innerHTML += `
-            <div onclick="pilihObatRetur(${m.id}, '${m.nama.replace(/'/g, "\\'")}')" style="padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 14px;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background='white'">
-                <strong>${m.nama}</strong> <span style="font-size: 12px; color: #7f8c8d;">(${m.kategori})</span>
-            </div>
-        `;
+    const filtered = masterObatListRetur.filter((m) => {
+        const nama = (m.nama || "").toLowerCase();
+        const kategori = (m.kategori || "").toLowerCase();
+        return nama.includes(keyword) || kategori.includes(keyword);
     });
-    dropdown.style.display = 'block';
+
+    if (filtered.length === 0) {
+        dropdown.innerHTML =
+            '<div class="px-3.5 py-2.5 text-xs text-slate-400">Obat tidak ditemukan</div>';
+        dropdown.classList.remove("hidden");
+        return;
+    }
+
+    dropdown.innerHTML = filtered
+        .map(
+            (m) => `
+            <button
+                type="button"
+                onclick="pilihObatRetur(${Number(m.id)}, '${escReturHtml(m.nama)}')"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5 text-left text-sm transition last:border-b-0 hover:bg-emerald-50/70"
+            >
+                <span class="font-semibold text-slate-900">${escReturHtml(m.nama)}</span>
+                <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">${escReturHtml(m.kategori || "Umum")}</span>
+            </button>
+        `
+        )
+        .join("");
+    dropdown.classList.remove("hidden");
 };
 
 // Saat obat diklik dari hasil pencarian
-window.pilihObatRetur = async function(id, nama) {
-    document.getElementById('selectedMedicineIdRetur').value = id;
-    document.getElementById('inputCariObatRetur').value = nama;
-    document.getElementById('dropdownHasilObatRetur').style.display = 'none';
+window.pilihObatRetur = async function (id, nama) {
+    const hiddenEl = document.getElementById("selectedMedicineIdRetur");
+    const inputEl = document.getElementById("inputCariObatRetur");
+    const dropdown = document.getElementById("dropdownHasilObatRetur");
+
+    if (hiddenEl) hiddenEl.value = id;
+    if (inputEl) inputEl.value = nama;
+    if (dropdown) dropdown.classList.add("hidden");
 
     // Otomatis tarik data batch aktif untuk obat tersebut
     await muatBatchObatTerpilih(id);
@@ -52,47 +82,56 @@ window.pilihObatRetur = async function(id, nama) {
 
 // Mengambil list batch aktif berdasarkan ID obat
 async function muatBatchObatTerpilih(obatId) {
-    const selectBatch = document.getElementById('selectBatchRetur');
+    const selectBatch = document.getElementById("selectBatchRetur");
     if (!selectBatch) return;
 
     try {
         const res = await fetch(`${window.API_URL}/obat/${obatId}/batches`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const batches = await res.json();
-        
-        selectBatch.innerHTML = '';
-        if (batches.length === 0) {
+
+        if (!Array.isArray(batches) || batches.length === 0) {
             selectBatch.innerHTML = `<option value="">Tidak ada batch aktif</option>`;
         } else {
-            batches.forEach(b => {
-                selectBatch.innerHTML += `<option value="${b.nomor_batch}">Batch: #${b.nomor_batch} (Sisa: ${b.jumlah_stok}, ED: ${b.tanggal_kedaluwarsa})</option>`;
-            });
+            selectBatch.innerHTML = batches
+                .map(
+                    (b) =>
+                        `<option value="${escReturHtml(b.nomor_batch)}">Batch: #${escReturHtml(b.nomor_batch)} (Sisa: ${Number(b.jumlah_stok || 0)}, ED: ${escReturHtml(b.tanggal_kedaluwarsa || "-")})</option>`
+                )
+                .join("");
         }
     } catch (e) {
         console.error("Gagal memuat batch:", e);
+        selectBatch.innerHTML = `<option value="">Gagal memuat batch</option>`;
     }
 }
 
-window.toggleBatchDropdown = function() {
-    const kondisi = document.getElementById('kondisiObat').value;
-    const containerBatch = document.getElementById('containerBatchRetur');
+window.toggleBatchDropdown = function () {
+    const kondisi = document.getElementById("kondisiObat")?.value;
+    const containerBatch = document.getElementById("containerBatchRetur");
+    if (!containerBatch) return;
+
     if (kondisi === "rusak") {
-        containerBatch.style.display = "none";
+        containerBatch.classList.add("hidden");
     } else {
-        containerBatch.style.display = "block";
+        containerBatch.classList.remove("hidden");
     }
 };
 
-window.tambahItemKeranjangRetur = function() {
-    const obatIdVal = document.getElementById('selectedMedicineIdRetur').value;
-    const obatId = parseInt(obatIdVal);
-    const obatObj = masterObatListRetur.find(m => m.id === obatId);
-    const jumlah = parseInt(document.getElementById('jumlahRetur').value);
-    const kondisi = document.getElementById('kondisiObat').value;
-    const selectBatchEl = document.getElementById('selectBatchRetur');
-    const nomorBatch = (kondisi === "layak" && selectBatchEl) ? selectBatchEl.value : null;
+window.tambahItemKeranjangRetur = function () {
+    const obatIdVal = document.getElementById("selectedMedicineIdRetur")?.value || "";
+    const obatId = parseInt(obatIdVal, 10);
+    const obatObj = masterObatListRetur.find((m) => Number(m.id) === obatId);
+    const jumlah = parseInt(document.getElementById("jumlahRetur")?.value || "0", 10);
+    const kondisi = document.getElementById("kondisiObat")?.value || "layak";
+    const selectBatchEl = document.getElementById("selectBatchRetur");
+    const nomorBatch =
+        kondisi === "layak" && selectBatchEl ? selectBatchEl.value : null;
 
     if (!obatObj || !obatIdVal || jumlah <= 0) {
-        alert("Silakan ketik dan pilih obat dari hasil pencarian, serta masukkan jumlah retur dengan benar!");
+        alert(
+            "Silakan ketik dan pilih obat dari hasil pencarian, serta masukkan jumlah retur dengan benar!"
+        );
         return;
     }
 
@@ -104,94 +143,114 @@ window.tambahItemKeranjangRetur = function() {
     keranjangRetur.push({
         medicine_id: obatId,
         nama_obat: obatObj.nama,
-        jumlah: jumlah,
-        kondisi: kondisi,
-        nomor_batch: nomorBatch
+        jumlah,
+        kondisi,
+        nomor_batch: nomorBatch,
     });
 
     renderDrafRetur();
 
     // Reset input form kecil setelah ditambah
-    document.getElementById('selectedMedicineIdRetur').value = '';
-    document.getElementById('inputCariObatRetur').value = '';
-    document.getElementById('jumlahRetur').value = '1';
-    document.getElementById('selectBatchRetur').innerHTML = '';
+    document.getElementById("selectedMedicineIdRetur").value = "";
+    document.getElementById("inputCariObatRetur").value = "";
+    document.getElementById("jumlahRetur").value = "1";
+    if (selectBatchEl) selectBatchEl.innerHTML = "";
 };
 
 function renderDrafRetur() {
-    const tbody = document.querySelector('#tabelDrafRetur tbody');
+    const tbody = document.querySelector("#tabelDrafRetur tbody");
     if (!tbody) return;
 
-    tbody.innerHTML = '';
-
     if (keranjangRetur.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px;">Belum ada item retur ditambahkan.</td></tr>';
-        return;
-    }
-
-    keranjangRetur.forEach((item, index) => {
-        let badgeKondisi = item.kondisi === "layak" 
-            ? '<span style="background: #e1f5fe; color: #0288d1; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px;">Layak Jual (Masuk Stok)</span>'
-            : '<span style="background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px;">Rusak / Buang</span>';
-
-        tbody.innerHTML += `
+        tbody.innerHTML = `
             <tr>
-                <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;"><strong>${item.nama_obat}</strong></td>
-                <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">${item.jumlah} Unit</td>
-                <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">${badgeKondisi}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">${item.nomor_batch ? '#' + item.nomor_batch : '-'}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: center;">
-                    <button onclick="hapusItemRetur(${index})" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+                <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                    Belum ada item retur ditambahkan.
                 </td>
             </tr>
         `;
-    });
+        return;
+    }
+
+    tbody.innerHTML = keranjangRetur
+        .map((item, index) => {
+            const badgeKondisi =
+                item.kondisi === "layak"
+                    ? '<span class="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-200/80">Layak Jual (Masuk Stok)</span>'
+                    : '<span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200/80">Rusak / Buang</span>';
+
+            return `
+                <tr class="transition hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-semibold text-slate-900">${escReturHtml(item.nama_obat)}</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-center font-semibold text-slate-800">${Number(item.jumlah)} Unit</td>
+                    <td class="whitespace-nowrap px-4 py-3">${badgeKondisi}</td>
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">${item.nomor_batch ? `#${escReturHtml(item.nomor_batch)}` : "-"}</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                        <button
+                            type="button"
+                            onclick="hapusItemRetur(${index})"
+                            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-600 hover:text-white"
+                            title="Hapus item"
+                        >
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        })
+        .join("");
 }
 
-window.hapusItemRetur = function(index) {
+window.hapusItemRetur = function (index) {
     keranjangRetur.splice(index, 1);
     renderDrafRetur();
 };
 
-window.prosesSimpanRetur = async function() {
+window.prosesSimpanRetur = async function () {
     if (keranjangRetur.length === 0) {
         alert("Draf item retur masih kosong!");
         return;
     }
 
-    const fakturAsal = document.getElementById('fakturAsal').value;
-    const alasanRetur = document.getElementById('alasanRetur').value;
+    const fakturAsal = (document.getElementById("fakturAsal")?.value || "").trim();
+    const alasanRetur = (document.getElementById("alasanRetur")?.value || "").trim();
 
     if (!fakturAsal || !alasanRetur) {
         alert("Nomor Faktur Penjualan Asal dan Alasan Retur wajib diisi!");
         return;
     }
 
-    const userLogin = localStorage.getItem('user_apotek') || "Admin";
+    const userLogin = localStorage.getItem("user_apotek") || "Admin";
 
     const payload = {
         nomor_faktur_penjualan: fakturAsal,
         alasan: alasanRetur,
         user_penerima: userLogin,
-        items: keranjangRetur
+        items: keranjangRetur,
     };
 
     try {
         const res = await fetch(`${window.API_URL}/retur-penjualan`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
         });
 
-        const result = await res.json();
+        const result = await res.json().catch(() => ({}));
         if (res.ok) {
-            alert("Retur penjualan berhasil diproses! Stok batch yang dipilih telah diperbarui.");
+            alert(
+                "Retur penjualan berhasil diproses! Stok batch yang dipilih telah diperbarui."
+            );
             keranjangRetur = [];
             renderDrafRetur();
-            document.getElementById('fakturAsal').value = '';
-            document.getElementById('alasanRetur').value = '';
+            document.getElementById("fakturAsal").value = "";
+            document.getElementById("alasanRetur").value = "";
         } else {
-            alert("Gagal memproses retur: " + (result.detail || "Terjadi kesalahan"));
+            const msg =
+                typeof result.detail === "string"
+                    ? result.detail
+                    : "Terjadi kesalahan";
+            alert(`Gagal memproses retur: ${msg}`);
         }
     } catch (e) {
         console.error(e);
@@ -199,4 +258,14 @@ window.prosesSimpanRetur = async function() {
     }
 };
 
+document.addEventListener("click", (event) => {
+    const dropdown = document.getElementById("dropdownHasilObatRetur");
+    const input = document.getElementById("inputCariObatRetur");
+    if (!dropdown || dropdown.classList.contains("hidden")) return;
+    if (!dropdown.contains(event.target) && event.target !== input) {
+        dropdown.classList.add("hidden");
+    }
+});
+
+window.toggleBatchDropdown();
 window.muatMasterObatRetur();

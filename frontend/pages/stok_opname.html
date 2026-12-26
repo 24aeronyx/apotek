@@ -1,86 +1,408 @@
-<!-- Konten Utama Stok Opname & Pemusnahan -->
-<div style="max-width: 1100px; margin: auto;">
-    <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #ecf0f1;">
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-            <h3 style="font-size: 18px; margin: 0; color: #2c3e50; font-weight: bold;">Daftar Batch Obat untuk Opname</h3>
-            <input type="text" id="searchInput" class="form-control" style="width: 250px; padding: 8px; border: 1px solid #ccc; border-radius: 6px;" placeholder="Cari obat / no batch...">
+<div class="mx-auto w-full max-w-[1320px] space-y-5">
+  <!-- Header Banner -->
+  <section
+    class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-6 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]"
+  >
+    <div
+      class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl"
+    ></div>
+    <div class="relative flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200"
+        >
+          <i class="fa-solid fa-boxes-packing text-base"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-bold tracking-tight">
+            Stok Opname &amp; Pemusnahan Batch
+          </h3>
+          <p class="text-xs text-emerald-100/75">
+            Cocokkan stok fisik dengan sistem, pantau batch expired, dan tandai
+            progres opname.
+          </p>
         </div>
+      </div>
 
-        <div style="overflow-x: auto;">
-            <!-- Menggunakan tag table biasa agar otomatis mengikuti style global -->
-            <table id="tableOpname">
-                <thead>
-                    <tr>
-                        <th>No Batch</th>
-                        <th>Nama Obat</th>
-                        <th>Harga Beli</th>
-                        <th>ED (Kedaluwarsa)</th>
-                        <th>Stok Sistem</th>
-                        <th style="text-align: center;">Aksi Opname</th>
-                    </tr>
-                </thead>
-                <tbody id="batchTableBody">
-                    <!-- Data Batch obat akan di-render di sini lewat JS -->
-                </tbody>
-            </table>
-        </div>
+      <button
+        type="button"
+        id="btnFilterBelumOpnameCepat"
+        onclick="toggleFilterBelumOpname()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 hover:text-slate-950"
+      >
+        <i class="fa-solid fa-filter"></i>
+        <span>Fokus Belum Diopname</span>
+      </button>
     </div>
+  </section>
+
+  <!-- Bento Ringkasan Progres Opname -->
+  <section class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    <div
+      class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_25px_-20px_rgba(15,23,42,0.25)]"
+    >
+      <div class="flex items-center justify-between text-slate-400">
+        <span class="text-[11px] font-bold uppercase tracking-wider"
+          >Total Batch</span
+        >
+        <i class="fa-solid fa-layer-group text-xs text-slate-500"></i>
+      </div>
+      <p
+        id="statOpnameTotal"
+        class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900"
+      >
+        0
+      </p>
+      <p class="mt-0.5 text-[11px] text-slate-500">Batch aktif terdaftar</p>
+    </div>
+
+    <div
+      class="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-[0_10px_25px_-20px_rgba(15,23,42,0.25)]"
+    >
+      <div class="flex items-center justify-between text-emerald-700">
+        <span class="text-[11px] font-bold uppercase tracking-wider"
+          >Sudah Diopname</span
+        >
+        <i class="fa-solid fa-circle-check text-xs"></i>
+      </div>
+      <p
+        id="statOpnameSudah"
+        class="mt-1.5 text-2xl font-bold tracking-tight text-emerald-700"
+      >
+        0
+      </p>
+      <p id="statOpnamePersen" class="mt-0.5 text-[11px] text-emerald-600/85">
+        0% selesai
+      </p>
+    </div>
+
+    <div
+      class="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-[0_10px_25px_-20px_rgba(15,23,42,0.25)]"
+    >
+      <div class="flex items-center justify-between text-amber-700">
+        <span class="text-[11px] font-bold uppercase tracking-wider"
+          >Belum Diopname</span
+        >
+        <i class="fa-solid fa-hourglass-half text-xs"></i>
+      </div>
+      <p
+        id="statOpnameBelum"
+        class="mt-1.5 text-2xl font-bold tracking-tight text-amber-700"
+      >
+        0
+      </p>
+      <p class="mt-0.5 text-[11px] text-slate-500">Menunggu verifikasi fisik</p>
+    </div>
+
+    <div
+      class="rounded-2xl border border-rose-200/80 bg-white p-4 shadow-[0_10px_25px_-20px_rgba(15,23,42,0.25)]"
+    >
+      <div class="flex items-center justify-between text-rose-700">
+        <span class="text-[11px] font-bold uppercase tracking-wider"
+          >Kritis / ED</span
+        >
+        <i class="fa-solid fa-calendar-xmark text-xs"></i>
+      </div>
+      <p
+        id="statOpnameKritis"
+        class="mt-1.5 text-2xl font-bold tracking-tight text-rose-700"
+      >
+        0
+      </p>
+      <p class="mt-0.5 text-[11px] text-slate-500">Expired atau &le; 90 hari</p>
+    </div>
+  </section>
+
+  <!-- Card Filter & Tabel Batch Opname -->
+  <section
+    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <div
+      class="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center"
+    >
+      <div class="relative md:col-span-5">
+        <i
+          class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+        ></i>
+        <input
+          type="text"
+          id="searchInput"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Cari nama obat atau no. batch..."
+        />
+      </div>
+
+      <div class="md:col-span-3">
+        <label for="filterStatusOpname" class="sr-only">Status Opname</label>
+        <select
+          id="filterStatusOpname"
+          onchange="terapkanFilterOpname()"
+          class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+        >
+          <option value="semua">Semua Status Opname</option>
+          <option value="belum">Belum Diopname</option>
+          <option value="sudah">Sudah Diopname</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2">
+        <label for="filterStatusEd" class="sr-only">Status Kedaluwarsa</label>
+        <select
+          id="filterStatusEd"
+          onchange="terapkanFilterOpname()"
+          class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+        >
+          <option value="semua">Semua ED</option>
+          <option value="expired">Sudah Expired</option>
+          <option value="near">&le; 90 Hari</option>
+        </select>
+      </div>
+
+      <div class="flex justify-end md:col-span-2">
+        <button
+          type="button"
+          onclick="resetFilterOpname()"
+          class="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+        >
+          <i class="fa-solid fa-rotate-left"></i> Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <table
+        id="tableOpname"
+        class="tbl-modern w-full border-collapse text-left text-[13.5px]"
+      >
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="px-4 py-3.5">No Batch</th>
+            <th class="px-4 py-3.5">Nama Obat</th>
+            <th class="px-4 py-3.5 text-right">Harga Beli</th>
+            <th class="px-4 py-3.5">ED (Kedaluwarsa)</th>
+            <th class="px-4 py-3.5 text-center">Stok Sistem</th>
+            <th class="px-4 py-3.5 text-center">Status Opname</th>
+            <th class="px-4 py-3.5 text-center">Aksi Opname</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody" class="divide-y divide-slate-100 text-slate-600">
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+              Memuat daftar batch obat...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
 <!-- Modal Form Stok Opname (Custom) -->
-<div class="modal-overlay" id="modalOpname" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-    <div style="background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: left;">
-        <div style="background: #27ae60; color: white; padding: 15px; border-top-left-radius: 12px; border-top-right-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin: -25px -25px 20px -25px;">
-            <h5 style="margin: 0; font-size: 16px;"><i class="fa-solid fa-clipboard-check"></i> Form Penyesuaian Stok</h5>
-            <button type="button" onclick="tutupOpnameModal()" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer;">&times;</button>
-        </div>
-        
-        <form id="formOpname" onsubmit="handleOpnameSubmit(event)">
-            <input type="hidden" id="opnameBatchId">
-            
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #555;">Nama Obat / Batch</label>
-                <input type="text" id="opnameNamaObat" style="width: 100%; padding: 8px; background: #f8f9fa; border: 1px solid #ccc; border-radius: 6px;" readonly>
-            </div>
-            
-            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                <div style="flex: 1;">
-                    <label style="display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #555;">Stok di Sistem</label>
-                    <input type="number" id="opnameStokLama" style="width: 100%; padding: 8px; background: #f8f9fa; border: 1px solid #ccc; border-radius: 6px;" readonly>
-                </div>
-                <div style="flex: 1;">
-                    <label style="display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #27ae60;">Stok Fisik Real</label>
-                    <input type="number" id="opnameStokBaru" style="width: 100%; padding: 8px; border: 1px solid #27ae60; border-radius: 6px;" required min="0">
-                </div>
-            </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #555;">Keterangan / Alasan</label>
-                <select id="opnameKeterangan" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;" required>
-                    <option value="Stok Opname Rutin">Stok Opname Rutin</option>
-                    <option value="Pemusnahan Barang Kedaluwarsa (ED)">Pemusnahan Barang Kedaluwarsa (ED)</option>
-                    <option value="Barang Rusak / Pecah">Barang Rusak / Pecah</option>
-                    <option value="Selisih Hitungan Kasir">Selisih Hitungan Kasir</option>
-                    <option value="Lainnya">Lainnya</option>
-                </select>
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #555;">Catatan Tambahan (Opsional)</label>
-                <textarea id="opnameCatatan" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;" rows="2" placeholder="Contoh: Ditemukan botol pecah di rak A3"></textarea>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" onclick="tutupOpnameModal()" style="background: #95a5a6; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold;">Batal</button>
-                <button type="submit" style="background: #27ae60; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i class="fa-solid fa-floppy-disk"></i> Simpan Penyesuaian</button>
-            </div>
-        </form>
+<div
+  class="modal-overlay fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+  id="modalOpname"
+  onclick="if (event.target === this) tutupOpnameModal();"
+>
+  <div
+    class="w-full max-w-[480px] overflow-hidden rounded-3xl border border-slate-200/80 bg-white text-left shadow-pop"
+  >
+    <div
+      class="flex items-center justify-between bg-[linear-gradient(135deg,#0c1b22_0%,#065f46_100%)] px-6 py-4 text-white"
+    >
+      <h5 class="flex items-center gap-2 text-base font-bold">
+        <i class="fa-solid fa-clipboard-check text-emerald-300"></i>
+        Form Penyesuaian Stok
+      </h5>
+      <button
+        type="button"
+        onclick="tutupOpnameModal()"
+        aria-label="Tutup modal"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-white/80 transition hover:bg-white/10 hover:text-white"
+      >
+        &times;
+      </button>
     </div>
+
+    <form id="formOpname" onsubmit="handleOpnameSubmit(event)" class="space-y-4 p-6">
+      <input type="hidden" id="opnameBatchId" />
+
+      <div>
+        <label
+          for="opnameNamaObat"
+          class="mb-1.5 block text-[12px] font-semibold text-slate-600"
+        >
+          Nama Obat / Batch
+        </label>
+        <input
+          type="text"
+          id="opnameNamaObat"
+          class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-800 outline-none"
+          readonly
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label
+            for="opnameStokLama"
+            class="mb-1.5 block text-[12px] font-semibold text-slate-600"
+          >
+            Stok di Sistem
+          </label>
+          <input
+            type="number"
+            id="opnameStokLama"
+            class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-800 outline-none"
+            readonly
+          />
+        </div>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              for="opnameStokBaru"
+              class="text-[12px] font-semibold text-emerald-700"
+            >
+              Stok Fisik Real
+            </label>
+            <button
+              type="button"
+              onclick="samakanStokOpname()"
+              class="cursor-pointer text-[11px] font-semibold text-emerald-700 underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-900"
+            >
+              Samakan
+            </button>
+          </div>
+          <input
+            type="number"
+            id="opnameStokBaru"
+            oninput="updatePreviewSelisihOpname()"
+            class="h-10 w-full rounded-xl border border-emerald-500 bg-white px-3.5 text-sm font-semibold text-slate-900 outline-none transition focus:ring-4 focus:ring-emerald-600/15"
+            required
+            min="0"
+          />
+        </div>
+      </div>
+
+      <div
+        class="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs"
+      >
+        <span class="font-medium text-slate-500">Perkiraan Selisih</span>
+        <span id="previewSelisihOpname" class="font-bold text-slate-800"
+          >0 unit</span
+        >
+      </div>
+
+      <div>
+        <label
+          for="opnameKeterangan"
+          class="mb-1.5 block text-[12px] font-semibold text-slate-600"
+        >
+          Keterangan / Alasan
+        </label>
+        <select
+          id="opnameKeterangan"
+          class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          required
+        >
+          <option value="Stok Opname Rutin">Stok Opname Rutin</option>
+          <option value="Pemusnahan Barang Kedaluwarsa (ED)">
+            Pemusnahan Barang Kedaluwarsa (ED)
+          </option>
+          <option value="Barang Rusak / Pecah">Barang Rusak / Pecah</option>
+          <option value="Selisih Hitungan Kasir">Selisih Hitungan Kasir</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+
+      <div>
+        <label
+          for="opnameCatatan"
+          class="mb-1.5 block text-[12px] font-semibold text-slate-600"
+        >
+          Catatan Tambahan (Opsional)
+        </label>
+        <textarea
+          id="opnameCatatan"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          rows="2"
+          placeholder="Contoh: Ditemukan botol pecah di rak A3"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onclick="tutupOpnameModal()"
+          class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+        >
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Penyesuaian
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
-    function tutupOpnameModal() {
-        document.getElementById('modalOpname').style.display = 'none';
+  function tutupOpnameModal() {
+    const modal = document.getElementById("modalOpname");
+    if (!modal) return;
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  function samakanStokOpname() {
+    const lama = document.getElementById("opnameStokLama");
+    const baru = document.getElementById("opnameStokBaru");
+    if (!lama || !baru) return;
+    baru.value = lama.value || "0";
+    updatePreviewSelisihOpname();
+  }
+
+  function updatePreviewSelisihOpname() {
+    const elPreview = document.getElementById("previewSelisihOpname");
+    const lama = Number(document.getElementById("opnameStokLama")?.value || 0);
+    const baru = Number(document.getElementById("opnameStokBaru")?.value || 0);
+    if (!elPreview) return;
+
+    const diff = baru - lama;
+    if (diff > 0) {
+      elPreview.textContent = `+${diff} unit (Surplus)`;
+      elPreview.className = "font-bold text-emerald-700";
+    } else if (diff < 0) {
+      elPreview.textContent = `${diff} unit (Minus)`;
+      elPreview.className = "font-bold text-rose-600";
+    } else {
+      elPreview.textContent = "0 unit (Sesuai)";
+      elPreview.className = "font-bold text-slate-700";
     }
+  }
+
+  function toggleFilterBelumOpname() {
+    const select = document.getElementById("filterStatusOpname");
+    if (!select) return;
+    select.value = select.value === "belum" ? "semua" : "belum";
+    if (typeof window.terapkanFilterOpname === "function") {
+      window.terapkanFilterOpname();
+    }
+  }
+
+  function resetFilterOpname() {
+    const search = document.getElementById("searchInput");
+    const statusOpname = document.getElementById("filterStatusOpname");
+    const statusEd = document.getElementById("filterStatusEd");
+    if (search) search.value = "";
+    if (statusOpname) statusOpname.value = "semua";
+    if (statusEd) statusEd.value = "semua";
+    if (typeof window.terapkanFilterOpname === "function") {
+      window.terapkanFilterOpname();
+    }
+  }
 </script>

@@ -29,25 +29,41 @@
 
 /* ==== KOMPONEN SHELL (dipakai index.html) ==== */
 @layer components {
+  /* Judul segmen menu: garis pemisah + titik emerald agar batas antar kelompok jelas */
   .nav-group-label {
-    @apply px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 first:pt-0;
+    @apply mt-4 flex items-center gap-2 border-t border-slate-100 px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400;
+  }
+
+  .nav-group-label:first-child {
+    @apply mt-0 border-t-0 pt-0;
+  }
+
+  .nav-group-label::before {
+    content: "";
+    @apply block h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400;
   }
 
   .nav-link {
-    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors duration-150 hover:bg-white/5 hover:text-white;
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 transition-colors duration-150 hover:bg-emerald-50 hover:text-emerald-800;
   }
 
+  /* Ikon dibungkus tile kecil supaya tinggi & warna seragam */
   .nav-link i {
-    @apply w-5 text-center text-[15px] opacity-80;
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[12px] text-slate-500 transition-colors duration-150;
+  }
+
+  .nav-link:hover i {
+    @apply bg-white text-emerald-700;
   }
 
   /* State aktif ditandai oleh JS lewat class "active" */
   .nav-link.active {
-    @apply border border-brand-500/30 bg-brand-500/15 font-semibold text-brand-300;
+    @apply bg-emerald-50 font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-100;
   }
 
   .nav-link.active i {
-    @apply opacity-100;
+    @apply bg-emerald-700 text-white;
+    box-shadow: 0 6px 14px -6px rgb(5 150 105 / 0.8);
   }
 
   /* Kotak notifikasi melayang (tampil saat JS menambah class "active") */
@@ -61,10 +77,9 @@
 }
 
 /* ==== KOMPATIBILITAS SEMENTARA ====
-   style.css masih dimuat dan bersifat unlayered, sehingga aturan element-level
-   di dalamnya (table/th/td) menang atas utilities Tailwind. Rule di bawah ini
-   juga unlayered dan dimuat setelah style.css, jadi hanya menimpa bila perlu.
-   Hapus bagian ini setelah style.css dipensiunkan (akhir revamp). */
+   style.css sudah dibungkus `@layer legacy` (lihat frontend/style.css) sehingga kalah dari
+   utilities Tailwind. Rule di bawah ini tetap unlayered dan dimuat setelah style.css, jadi
+   hanya menimpa bila perlu. Hapus bagian ini setelah style.css dipensiunkan (akhir revamp). */
 
 /* Utility "container" bawaan Tailwind tidak boleh merusak .container halaman lama */
 .container {
@@ -73,7 +88,11 @@
   padding: 20px;
 }
 
-/* Tabel rapi untuk halaman hasil revamp (mengalahkan aturan th/td style.css) */
+/* Tabel rapi untuk halaman hasil revamp (mengalahkan aturan th/td style.css).
+   Dibungkus @layer components: cukup menang atas @layer legacy, tapi tetap KALAH dari
+   utilities Tailwind (mis. th class="px-4 py-3 text-slate-700" di markup). */
+@layer components {
+
 .tbl-modern th,
 .tbl-modern td {
   padding: 0.5rem 0.75rem;
@@ -110,9 +129,49 @@
   border-bottom: 0;
 }
 
-/* Background halaman login (mengalahkan aturan body di style.css) */
+}
+
+/* ==== GUARD IKON FONTAWESOME ====
+   all.min.css dari CDN dimuat unlayered dan menulis
+   `display: var(--fa-display, inline-block)` pada .fa-solid/.fas, sehingga menang atas
+   utilities `flex` (layer utilities) maupun `.nav-link i` (layer components).
+   Rule di bawah ini unlayered + spesifisitas lebih tinggi, jadi ikon tetap flex & center. */
+i.fa-solid.flex,
+i.fa-regular.flex,
+i.fa-brands.flex,
+i.fa-sharp.flex,
+i.fas.flex,
+i.far.flex,
+i.fab.flex {
+  display: flex;
+}
+
+i.fa-solid.inline-flex,
+i.fa-regular.inline-flex,
+i.fa-brands.inline-flex,
+i.fa-sharp.inline-flex,
+i.fas.inline-flex,
+i.far.inline-flex,
+i.fab.inline-flex {
+  display: inline-flex;
+}
+
+/* Tile ikon menu sidebar (semua state) wajib flex agar glyph di tengah */
+.nav-link i.fa-solid,
+.nav-link i.fa-regular,
+.nav-link i.fa-brands,
+.nav-link i.fas,
+.nav-link i.far,
+.nav-link i.fab {
+  display: flex;
+}
+
+/* Background halaman login (gradient brand; rule body legacy ada di @layer legacy) */
 body.bg-login {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
   background-image:
-    radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.28), transparent 55%),
-    linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+    radial-gradient(46rem 46rem at 100% -10%, rgba(16, 185, 129, 0.1), transparent 62%),
+    radial-gradient(40rem 40rem at -10% 110%, rgba(5, 150, 105, 0.08), transparent 60%);
+  background-attachment: fixed;
 }

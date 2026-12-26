@@ -1,44 +1,156 @@
-<div style="max-width: 1200px; margin: auto; padding: 20px;">
-    <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #ecf0f1; margin-bottom: 20px;">
-        
-        <!-- Header dengan Flexbox agar Judul di Kiri dan Filter di Kanan Sejajar -->
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 12px; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
-            <h3 style="margin: 0; color: #2c3e50; font-size: 18px;"><i class="fa-solid fa-clock-rotate-left"></i> Kartu Stok & Riwayat Mutasi Obat</h3>
-            
-            <!-- Filter Pilih Obat & Tanggal -->
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <div style="position: relative; width: 280px;">
-                    <input type="hidden" id="selectedObatKartuId">
-                    <input type="text" id="inputCariObatKartu" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;" onkeyup="filterDropdownObatKartu()" placeholder="Ketik nama obat untuk kartu stok...">
-                    
-                    <!-- Dropdown yang melayang rapi dengan shadow -->
-                    <div id="dropdownHasilObatKartu" style="display: none; position: absolute; top: calc(100% + 5px); left: 0; right: 0; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; max-height: 250px; overflow-y: auto; z-index: 9999; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);"></div>
-                </div>
-
-                <input type="date" id="filterTanggal" style="width: auto; padding: 7px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box;" onchange="muatDataKartuStok()">
-            </div>
+<div class="mx-auto w-full max-w-[1320px] space-y-5">
+  <!-- Top Bento Header -->
+  <section class="relative overflow-hidden rounded-3xl border border-emerald-900/15 bg-[linear-gradient(135deg,#0c1b22_0%,#0f2d2b_58%,#065f46_100%)] px-6 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.55)]">
+    <div class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl"></div>
+    <div class="relative flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200">
+          <i class="fa-solid fa-clock-rotate-left text-base"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-bold tracking-tight">Kartu Stok &amp; Riwayat Mutasi</h3>
+          <p class="text-xs text-emerald-100/75">Pilih obat di panel kiri untuk memantau arus masuk, keluar, dan sisa stok.</p>
         </div>
+      </div>
 
-        <div style="overflow-x: auto;">
-            <!-- Murni menggunakan tag table biasa, patuh pada style.css global, dan WAJIB ada ID untuk Javascript -->
-            <table id="tabelKartuStok">
-                <thead>
-                    <tr>
-                        <th>Waktu / Tanggal</th>
-                        <th>Nama Obat</th>
-                        <th>Jenis Transaksi</th>
-                        <th style="text-align: center;">Masuk (+)</th>
-                        <th style="text-align: center;">Keluar (-)</th>
-                        <th style="text-align: center;">Sisa Stok</th>
-                        <th>Keterangan / Referensi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td colspan="7" style="text-align: center; padding: 25px; color: #7f8c8d;">Silakan ketik dan pilih obat terlebih dahulu untuk melihat kartu stok.</td></tr>
-                </tbody>
-            </table>
-        </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label for="filterTanggal" class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/80">
+          Tanggal
+        </label>
+        <input
+          type="date"
+          id="filterTanggal"
+          onchange="muatDataKartuStok()"
+          class="h-10 rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-medium text-white outline-none transition placeholder:text-emerald-100/60 focus:border-emerald-300 focus:bg-slate-900/80"
+        />
+      </div>
     </div>
+  </section>
+
+  <!-- Split View: Kiri (List Obat + Filter + Pagination) | Kanan (Riwayat Mutasi) -->
+  <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <!-- Panel Kiri: Daftar Obat -->
+    <aside class="flex h-[640px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)] lg:col-span-4">
+      <input type="hidden" id="selectedObatKartuId" />
+      <!-- Disimpan tersembunyi agar kompatibel dengan hook pencarian lama bila masih dipakai JS -->
+      <div id="dropdownHasilObatKartu" class="hidden"></div>
+
+      <div class="space-y-3 border-b border-slate-100 p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">Daftar Obat</span>
+          <span id="totalObatKartuBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">0 item</span>
+        </div>
+
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input
+            type="text"
+            id="inputCariObatKartu"
+            onkeyup="filterDropdownObatKartu()"
+            placeholder="Filter nama obat..."
+            class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select
+            id="filterKategoriObatKartu"
+            onchange="filterDropdownObatKartu()"
+            class="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-600 focus:bg-white"
+          >
+            <option value="">Semua Kategori</option>
+          </select>
+          <select
+            id="filterStatusStokKartu"
+            onchange="filterDropdownObatKartu()"
+            class="h-9 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-600 focus:bg-white"
+          >
+            <option value="">Semua Stok</option>
+            <option value="menipis">Menipis</option>
+            <option value="kosong">Habis</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Scrollable List Obat -->
+      <div id="listObatKartu" class="flex-1 space-y-1.5 overflow-y-auto p-3">
+        <div class="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+          <i class="fa-solid fa-capsules mb-2 text-xl text-slate-300"></i>
+          Memuat daftar obat...
+        </div>
+      </div>
+
+      <!-- Footer Pagination -->
+      <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs">
+        <span id="infoPaginationObatKartu" class="font-medium text-slate-500">Hal 1 / 1</span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            id="btnPrevObatKartu"
+            onclick="gantiHalamanObatKartu(-1)"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Halaman obat sebelumnya"
+          >
+            <i class="fa-solid fa-chevron-left text-[11px]"></i>
+          </button>
+          <button
+            type="button"
+            id="btnNextObatKartu"
+            onclick="gantiHalamanObatKartu(1)"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Halaman obat berikutnya"
+          >
+            <i class="fa-solid fa-chevron-right text-[11px]"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Panel Kanan: Riwayat Mutasi / Kartu Stok -->
+    <div class="flex h-[640px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)] lg:col-span-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700">Riwayat Mutasi</span>
+          <h4 id="labelObatAktifKartu" class="mt-0.5 text-base font-bold text-slate-900">
+            Pilih obat di panel kiri
+          </h4>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">
+            Masuk: <b id="ringkasanMasukKartu">0</b>
+          </span>
+          <span class="rounded-full border border-rose-200/80 bg-rose-50 px-3 py-1 font-semibold text-rose-700">
+            Keluar: <b id="ringkasanKeluarKartu">0</b>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto">
+        <table id="tabelKartuStok" class="tbl-modern w-full border-collapse text-left text-[13px]">
+          <thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs">
+            <tr class="border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-4 py-3.5">Waktu / Tanggal</th>
+              <th class="px-4 py-3.5">Nama Obat</th>
+              <th class="px-4 py-3.5">Jenis Transaksi</th>
+              <th class="px-4 py-3.5 text-center">Masuk (+)</th>
+              <th class="px-4 py-3.5 text-center">Keluar (-)</th>
+              <th class="px-4 py-3.5 text-center">Sisa Stok</th>
+              <th class="px-4 py-3.5">Keterangan / Referensi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-600">
+            <tr>
+              <td colspan="7" class="px-6 py-16 text-center text-slate-400">
+                <i class="fa-solid fa-arrow-left mb-2 block text-lg text-slate-300"></i>
+                Pilih salah satu obat di panel kiri untuk melihat kartu stok.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script src="/static/js/kartu_stok.js"></script>

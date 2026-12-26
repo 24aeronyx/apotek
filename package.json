@@ -1,0 +1,14 @@
+{
+  "name": "apotek-pos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Toolchain build CSS (Tailwind) untuk frontend POS Apotek. Runtime tetap statis: FastAPI hanya menyajikan hasil build di frontend/css/app.css",
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/tailwind.src.css -o ./frontend/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./assets/tailwind.src.css -o ./frontend/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

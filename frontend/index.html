@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>POS Apotek Modern - Kasir</title>
-    <!-- CSS Utama & FontAwesome -->
+    <!-- CSS Utama (style.css = komponen halaman lama, app.css = hasil build Tailwind) & FontAwesome -->
     <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/css/app.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
@@ -14,288 +15,125 @@
     <!-- Pustaka jsPDF dan Plugin AutoTable -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-    <style>
-      /* Layout Sidebar & Main Content */
-      body {
-        margin: 0;
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f4f7f6;
-        display: flex;
-        height: 100vh;
-        overflow: hidden;
-      }
-
-      /* Styling Sidebar */
-      .sidebar {
-        width: 260px;
-        background: #2c3e50;
-        color: white;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: 4px 0 10px rgba(0, 0, 0, 0.05);
-        z-index: 100;
-      }
-
-      .sidebar-brand {
-        padding: 20px;
-        font-size: 18px;
-        font-weight: bold;
-        background: #1a252f;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        color: #1abc9c;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      }
-
-      .sidebar-menu {
-        list-style: none;
-        padding: 15px 0;
-        margin: 0;
-        flex-grow: 1;
-        overflow-y: auto;
-      }
-
-      .sidebar-menu li a {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 20px;
-        color: #cbd5e1;
-        text-decoration: none;
-        font-weight: 600;
-        font-size: 14px;
-        transition: all 0.2s ease;
-      }
-
-      .sidebar-menu li a:hover,
-      .sidebar-menu li a.active {
-        background: #16a085;
-        color: white;
-        padding-left: 25px;
-      }
-
-      .sidebar-footer {
-        padding: 15px 20px;
-        background: #1a252f;
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
-      }
-
-      .btn-logout {
-        background: #e74c3c;
-        color: white;
-        border: none;
-        width: 100%;
-        padding: 10px;
-        border-radius: 8px;
-        font-weight: bold;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        font-size: 14px;
-        transition: background 0.2s;
-      }
-
-      .btn-logout:hover {
-        background: #c0392b;
-      }
-
-      /* Styling Konten Utama di Kanan */
-      .main-wrapper {
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-        height: 100vh;
-        overflow: hidden;
-      }
-
-      /* Topbar di dalam Konten Utama */
-      .topbar {
-        background: white;
-        padding: 15px 25px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px solid #e2e8f0;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-      }
-
-      .topbar h2 {
-        margin: 0;
-        font-size: 20px;
-        color: #2c3e50;
-      }
-
-      /* Area Konten Dinamis */
-      .content-area {
-        flex-grow: 1;
-        overflow-y: auto;
-        padding: 25px;
-        position: relative;
-      }
-      .floating-notification-box {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        background: #ffffff;
-        border-left: 5px solid #e74c3c;
-        border-radius: 8px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
-        padding: 15px;
-        width: 340px;
-        z-index: 9999;
-        font-size: 13px;
-        display: none;
-    }
-    .floating-notification-box.active {
-        display: block;
-    }
-    .floating-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-weight: bold;
-        color: #2c3e50;
-        margin-bottom: 8px;
-        border-bottom: 1px solid #ecf0f1;
-        padding-bottom: 5px;
-    }
-    .badge-alert-count {
-        background: #e74c3c;
-        color: white;
-        border-radius: 50%;
-        padding: 2px 6px;
-        font-size: 11px;
-        font-weight: bold;
-    }
-    .btn-detail-alert {
-        background: #3498db;
-        color: white;
-        border: none;
-        padding: 4px 10px;
-        border-radius: 4px;
-        cursor: pointer;
-        font-weight: bold;
-        font-size: 11px;
-        margin-top: 8px;
-    }
-    </style>
   </head>
-  <body>
+  <body
+    class="flex h-screen overflow-hidden bg-slate-100 font-sans text-slate-800 antialiased"
+  >
     <!-- SIDEBAR NAVIGASI KIRI -->
-    <div class="sidebar">
-      <div>
-        <div class="sidebar-brand">
-          <i class="fa-solid fa-pills" style="font-size: 22px"></i>
-          <span>POS APOTEK</span>
+    <aside class="flex h-screen w-[260px] shrink-0 flex-col bg-slate-900">
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div
+          class="flex items-center gap-3 border-b border-white/5 bg-slate-950/60 px-5 py-4"
+        >
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300"
+          >
+            <i class="fa-solid fa-pills text-lg"></i>
+          </span>
+          <span class="flex flex-col leading-tight">
+            <span class="text-sm font-bold tracking-wide text-white"
+              >POS APOTEK</span
+            >
+            <span class="text-[11px] text-slate-500">Sistem Manajemen</span>
+          </span>
         </div>
 
-        <ul
-          class="sidebar-menu"
-          style="padding: 10px 0; margin: 0; list-style: none"
-        >
+        <ul class="sidebar-menu flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
           <!-- KELOMPOK 1: TRANSAKSI & OPERASIONAL -->
-          <li
-            style="
-              padding: 10px 20px 5px 20px;
-              font-size: 11px;
-              text-transform: uppercase;
-              letter-spacing: 1px;
-              color: #94a3b8;
-              font-weight: bold;
-            "
-          >
-            Transaksi & Operasional
+          <li class="nav-group-label">Transaksi &amp; Operasional</li>
+          <li>
+            <a
+              class="nav-link active"
+              href="#"
+              onclick="muatHalaman('/pages/kasir.html', this)"
+            >
+              <i class="fa-solid fa-cash-register"></i> Kasir Utama
+            </a>
           </li>
           <li>
             <a
+              class="nav-link"
               href="#"
-              onclick="muatHalaman('/pages/kasir.html', this)"
-              class="active"
-              ><i class="fa-solid fa-cash-register"></i> Kasir Utama</a
+              onclick="muatHalaman('/pages/pembelian.html', this)"
             >
+              <i class="fa-solid fa-truck-ramp-box"></i> Input Stok (Faktur)
+            </a>
           </li>
           <li>
-            <a href="#" onclick="muatHalaman('/pages/pembelian.html', this)"
-              ><i class="fa-solid fa-truck-ramp-box"></i> Input Stok (Faktur)</a
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/daftar_faktur.html', this)"
             >
+              <i class="fa-solid fa-file-invoice-dollar"></i> Daftar Faktur Masuk
+            </a>
           </li>
           <li>
-            <a href="#" onclick="muatHalaman('/pages/daftar_faktur.html', this)"
-              ><i class="fa-solid fa-file-invoice-dollar"></i> Daftar Faktur
-              Masuk</a
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/retur.html', this)"
             >
-          </li>
-          <li>
-            <a href="#" onclick="muatHalaman('/pages/retur.html', this)"
-              ><i class="fa-solid fa-rotate-left"></i> Return Penjualan</a
-            >
+              <i class="fa-solid fa-rotate-left"></i> Return Penjualan
+            </a>
           </li>
 
           <!-- KELOMPOK 2: MASTER & INVENTARIS -->
-          <li
-            style="
-              padding: 15px 20px 5px 20px;
-              font-size: 11px;
-              text-transform: uppercase;
-              letter-spacing: 1px;
-              color: #94a3b8;
-              font-weight: bold;
-              margin-top: 5px;
-            "
-          >
-            Data & Inventaris
+          <li class="nav-group-label">Data &amp; Inventaris</li>
+          <li>
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/supplier.html', this)"
+            >
+              <i class="fa-solid fa-truck-field"></i> Data Supplier
+            </a>
           </li>
           <li>
-            <a href="#" onclick="muatHalaman('/pages/supplier.html', this)"
-              ><i class="fa-solid fa-truck-field"></i> Data Supplier</a
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/master_obat.html', this)"
             >
+              <i class="fa-solid fa-boxes-stacked"></i> Master Obat
+            </a>
           </li>
           <li>
-            <a href="#" onclick="muatHalaman('/pages/master_obat.html', this)"
-              ><i class="fa-solid fa-boxes-stacked"></i> Master Obat</a
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/stok_opname.html', this)"
             >
-          </li>
-          <li>
-            <a href="#" onclick="muatHalaman('/pages/stok_opname.html', this)"
-              ><i class="fa-solid fa-boxes-packing"></i> Stok Opname & ED</a
-            >
+              <i class="fa-solid fa-boxes-packing"></i> Stok Opname &amp; ED
+            </a>
           </li>
 
           <!-- KELOMPOK 3: LAPORAN -->
-          <li
-            style="
-              padding: 15px 20px 5px 20px;
-              font-size: 11px;
-              text-transform: uppercase;
-              letter-spacing: 1px;
-              color: #94a3b8;
-              font-weight: bold;
-              margin-top: 5px;
-            "
-          >
-            Analitik & Laporan
+          <li class="nav-group-label">Analitik &amp; Laporan</li>
+          <li>
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/dashboard.html', this)"
+            >
+              <i class="fa-solid fa-chart-pie"></i> Dashboard &amp; Keuangan
+            </a>
           </li>
           <li>
-            <a href="#" onclick="muatHalaman('/pages/dashboard.html', this)"
-              ><i class="fa-solid fa-chart-pie"></i> Dashboard & Keuangan</a
+            <a
+              class="nav-link"
+              href="#"
+              onclick="muatHalaman('/pages/kartu_stok.html', this)"
             >
-          </li>
-          <li>
-            <a href="#" onclick="muatHalaman('/pages/kartu_stok.html', this)"
-              ><i class="fa-solid fa-clock-rotate-left"></i> Kartu Stok
-              Harian</a
-            >
+              <i class="fa-solid fa-clock-rotate-left"></i> Kartu Stok Harian
+            </a>
           </li>
         </ul>
       </div>
 
-      <div class="sidebar-footer">
+      <div class="border-t border-white/5 bg-slate-950/60 p-4">
         <button
-          class="btn-logout"
+          class="btn-logout flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500 hover:text-white"
           onclick="
             localStorage.removeItem('user_apotek');
             window.location.href = 'pages/login.html';
@@ -304,59 +142,118 @@
           <i class="fa-solid fa-right-from-bracket"></i> Keluar Sistem
         </button>
       </div>
-    </div>
+    </aside>
 
     <!-- KONTEN UTAMA DI KANAN -->
-    <div class="main-wrapper">
-      <div class="topbar">
-        <h2 id="pageTitle">
-          <i class="fa-solid fa-cash-register" style="color: #1abc9c"></i> Kasir
-          Apotek
+    <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <header
+        class="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3.5"
+      >
+        <h2
+          id="pageTitle"
+          class="flex items-center gap-2.5 text-lg font-semibold text-slate-800"
+        >
+          <i class="fa-solid fa-cash-register text-brand-500"></i> Kasir Apotek
         </h2>
-        <div style="display: flex; align-items: center; gap: 15px">
-          <span
-            id="userInfo"
-            style="font-weight: bold; color: #7f8c8d; font-size: 14px"
-            ><i class="fa-solid fa-user-circle"></i> Kasir Aktif</span
-          >
-        </div>
-      </div>
+        <span
+          id="userInfo"
+          class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-sm font-medium text-slate-600"
+          ><i class="fa-solid fa-user-circle"></i> Kasir Aktif</span
+        >
+      </header>
 
       <!-- Area Konten (Tempat file HTML di-load secara dinamis) -->
-      <div class="content-area" id="contentArea">
+      <main
+        class="content-area flex-1 overflow-y-auto bg-slate-100 p-5 lg:p-6"
+        id="contentArea"
+      >
         <!-- Default memuat halaman kasir saat pertama dibuka -->
-      </div>
+      </main>
 
-        <!-- Floating Widget HTML -->
-    <div id="floatingAlertBox" class="floating-notification-box">
-        <div class="floating-header">
-            <span><i class="fa-solid fa-triangle-exclamation" style="color: #e74c3c;"></i> Peringatan Sistem <span id="alertCountBadge" class="badge-alert-count">0</span></span>
-            <button style="background:none; border:none; font-size:16px; cursor:pointer; color:#95a5a6;" onclick="tutupFloatingAlert()">&times;</button>
-        </div>
-        <div class="floating-content" id="floatingAlertText">
-            Memuat peringatan...
-        </div>
-        <button class="btn-detail-alert" onclick="bukaModalDetailAlert()">Lihat Rincian Obat</button>
+    <!-- Floating Widget HTML -->
+    <div id="floatingAlertBox" class="notif-box">
+      <div
+        class="mb-2 flex items-start justify-between gap-3 border-b border-slate-100 pb-2"
+      >
+        <span
+          class="flex items-center gap-2 text-sm font-semibold text-slate-800"
+        >
+          <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+          Peringatan Sistem
+          <span
+            id="alertCountBadge"
+            class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white"
+            >0</span
+          >
+        </span>
+        <button
+          class="text-lg leading-none text-slate-400 transition-colors hover:text-slate-600"
+          onclick="tutupFloatingAlert()"
+        >
+          &times;
+        </button>
+      </div>
+      <div id="floatingAlertText" class="space-y-1.5 text-slate-600">
+        Memuat peringatan...
+      </div>
+      <button
+        class="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
+        onclick="bukaModalDetailAlert()"
+      >
+        Lihat Rincian Obat
+      </button>
     </div>
 
-    <div id="modalDetailAlert" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000;">
-        <div style="background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
-                <h3 style="margin: 0; color: #2c3e50;"><i class="fa-solid fa-circle-exclamation" style="color: #e74c3c;"></i> Rincian Stok Menipis & Expired</h3>
-                <button onclick="tutupModalDetailAlert()" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #7f8c8d;">&times;</button>
-            </div>
-            <div id="kontenRincianAlert">
-                <!-- Data obat rinci akan dimuat di sini -->
-            </div>
-            <div style="text-align: right; margin-top: 20px;">
-                <button onclick="tutupModalDetailAlert()" style="background: #3498db; color: white; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-weight: bold;">Tutup</button>
-            </div>
+    <div
+      id="modalDetailAlert"
+      class="fixed inset-0 z-[10000] hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+    >
+      <div
+        class="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-pop"
+      >
+        <div
+          class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
+        >
+          <h3
+            class="flex items-center gap-2 text-base font-semibold text-slate-800"
+          >
+            <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+            Rincian Stok Menipis &amp; Expired
+          </h3>
+          <button
+            class="text-2xl leading-none text-slate-400 transition-colors hover:text-slate-600"
+            onclick="tutupModalDetailAlert()"
+          >
+            &times;
+          </button>
         </div>
+        <div id="kontenRincianAlert" class="text-sm text-slate-600">
+          <!-- Data obat rinci akan dimuat di sini -->
+        </div>
+        <div class="mt-5 flex justify-end">
+          <button
+            class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+            onclick="tutupModalDetailAlert()"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
     </div>
     <!-- Skrip Pengaturan Sidebar & Muat Halaman Dinamis -->
     <script>
       let currentUrl = "";
       let globalDataAlert = null;
+
+      // Escape teks sebelum dimasukkan ke innerHTML
+      function escHtml(nilai) {
+        return String(nilai ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
 
       // Fungsi untuk memuat file HTML ke dalam content-area secara dinamis
       async function muatHalaman(url, element) {
@@ -408,8 +305,12 @@
         } catch (error) {
           currentUrl = ""; // Reset jika gagal agar bisa diklik ulang
           console.error(error);
-          document.getElementById("contentArea").innerHTML =
-            `<div style="text-align:center; padding: 40px; color: #e74c3c;"><h3>Gagal Memuat Halaman</h3><p>${error.message}</p></div>`;
+          document.getElementById("contentArea").innerHTML = `
+            <div class="flex flex-col items-center gap-2 rounded-card border border-rose-200 bg-rose-50 p-10 text-center">
+              <i class="fa-solid fa-triangle-exclamation text-2xl text-rose-500"></i>
+              <h3 class="text-base font-semibold text-rose-700">Gagal Memuat Halaman</h3>
+              <p class="text-sm text-rose-600">${escHtml(error.message)}</p>
+            </div>`;
         }
       }
 
@@ -515,8 +416,8 @@
             if (totalKritis > 0) {
                 alertBadge.innerText = totalKritis;
                 alertText.innerHTML = `
-                    <p><i class="fa-solid fa-box-open" style="color: #e67e22;"></i> <b>${totalMenipis}</b> obat stok menipis.</p>
-                    <p><i class="fa-regular fa-calendar-xmark" style="color: #c0392b;"></i> <b>${totalExpired}</b> batch mendekati/lewat expired.</p>
+                    <p class="flex items-center gap-2"><i class="fa-solid fa-box-open text-amber-500"></i> <span><b class="font-semibold text-slate-800">${totalMenipis}</b> obat stok menipis.</span></p>
+                    <p class="flex items-center gap-2"><i class="fa-regular fa-calendar-xmark text-rose-500"></i> <span><b class="font-semibold text-slate-800">${totalExpired}</b> batch mendekati/lewat expired.</span></p>
                 `;
                 alertBox.classList.add('active');
             } else {
@@ -527,36 +428,49 @@
         }
     }
     
-function bukaModalDetailAlert() {
-    if (!globalDataAlert) return;
-    
-    let html = `<h4>🔴 Stok Menipis (Aktif)</h4>`;
-    if (globalDataAlert.stok_menipis.length === 0) {
-        html += `<p style="color: #27ae60;">Aman, tidak ada stok menipis.</p>`;
-    } else {
-        html += `<table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:13px;">
-            <tr style="background:#f8f9fa;"><th style="padding:8px; border:1px solid #ddd;">Nama Obat</th><th style="padding:8px; border:1px solid #ddd;">Kategori</th><th style="padding:8px; border:1px solid #ddd;">Sisa Stok</th></tr>`;
-        globalDataAlert.stok_menipis.forEach(o => {
-            html += `<tr><td style="padding:8px; border:1px solid #ddd;"><b>${o.nama}</b></td><td style="padding:8px; border:1px solid #ddd;">${o.kategori}</td><td style="padding:8px; border:1px solid #ddd; color:red; font-weight:bold;">${o.total_stok} (Min: ${o.stok_minimum})</td></tr>`;
-        });
-        html += `</table>`;
-    }
+      function bukaModalDetailAlert() {
+        if (!globalDataAlert) return;
 
-    html += `<h4>⚠️ Batch Mendekati / Lewat Kedaluwarsa</h4>`;
-    if (globalDataAlert.batch_expired.length === 0) {
-        html += `<p style="color: #27ae60;">Aman, tidak ada batch mendekati expired.</p>`;
-    } else {
-        html += `<table style="width:100%; border-collapse:collapse; font-size:13px;">
-            <tr style="background:#f8f9fa;"><th style="padding:8px; border:1px solid #ddd;">Nama Obat</th><th style="padding:8px; border:1px solid #ddd;">No. Batch</th><th style="padding:8px; border:1px solid #ddd;">Stok</th><th style="padding:8px; border:1px solid #ddd;">Tgl Expired</th></tr>`;
-        globalDataAlert.batch_expired.forEach(b => {
-            html += `<tr><td style="padding:8px; border:1px solid #ddd;"><b>${b.nama_obat}</b></td><td style="padding:8px; border:1px solid #ddd;">#${b.nomor_batch}</td><td style="padding:8px; border:1px solid #ddd;">${b.jumlah_stok}</td><td style="padding:8px; border:1px solid #ddd; color:#c0392b; font-weight:bold;">${b.tanggal_kedaluwarsa}</td></tr>`;
-        });
-        html += `</table>`;
-    }
+        let html = `<h4 class="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><i class="fa-solid fa-box-open text-amber-500"></i> Stok Menipis (Aktif)</h4>`;
 
-    document.getElementById('kontenRincianAlert').innerHTML = html;
-    document.getElementById('modalDetailAlert').style.display = 'flex';
-}
+        if (!globalDataAlert.stok_menipis || globalDataAlert.stok_menipis.length === 0) {
+          html += `<p class="mb-5 rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada stok menipis.</p>`;
+        } else {
+          html += `<div class="mb-5 overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-alert w-full border-collapse text-left text-[13px]">
+            <thead><tr><th>Nama Obat</th><th>Kategori</th><th>Sisa Stok</th></tr></thead>
+            <tbody>`;
+          globalDataAlert.stok_menipis.forEach((o) => {
+            html += `<tr>
+              <td class="font-semibold text-slate-800">${escHtml(o.nama)}</td>
+              <td>${escHtml(o.kategori)}</td>
+              <td class="font-semibold text-rose-600">${escHtml(o.total_stok)} <span class="font-normal text-slate-400">(Min: ${escHtml(o.stok_minimum)})</span></td>
+            </tr>`;
+          });
+          html += `</tbody></table></div>`;
+        }
+
+        html += `<h4 class="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Batch Mendekati / Lewat Kedaluwarsa</h4>`;
+
+        if (!globalDataAlert.batch_expired || globalDataAlert.batch_expired.length === 0) {
+          html += `<p class="rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada batch mendekati expired.</p>`;
+        } else {
+          html += `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-alert w-full border-collapse text-left text-[13px]">
+            <thead><tr><th>Nama Obat</th><th>No. Batch</th><th>Stok</th><th>Tgl Expired</th></tr></thead>
+            <tbody>`;
+          globalDataAlert.batch_expired.forEach((b) => {
+            html += `<tr>
+              <td class="font-semibold text-slate-800">${escHtml(b.nama_obat)}</td>
+              <td>#${escHtml(b.nomor_batch)}</td>
+              <td>${escHtml(b.jumlah_stok)}</td>
+              <td class="font-semibold text-rose-600">${escHtml(b.tanggal_kedaluwarsa)}</td>
+            </tr>`;
+          });
+          html += `</tbody></table></div>`;
+        }
+
+        document.getElementById("kontenRincianAlert").innerHTML = html;
+        document.getElementById("modalDetailAlert").style.display = "flex";
+      }
 
 function tutupModalDetailAlert() {
     document.getElementById('modalDetailAlert').style.display = 'none';
@@ -572,7 +486,7 @@ function tutupFloatingAlert() {
           return;
         }
         document.getElementById("userInfo").innerHTML =
-          `<i class="fa-solid fa-user-circle"></i> ${user}`;
+          `<i class="fa-solid fa-user-circle"></i> ${escHtml(user)}`;
 
         muatHalaman("/pages/kasir.html");
         cekPeringatanGlobal();

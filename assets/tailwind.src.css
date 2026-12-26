@@ -90,3 +90,10 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* Background halaman login (mengalahkan aturan body di style.css) */
+body.bg-login {
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.28), transparent 55%),
+    linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+}

@@ -436,7 +436,7 @@
         if (!globalDataAlert.stok_menipis || globalDataAlert.stok_menipis.length === 0) {
           html += `<p class="mb-5 rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada stok menipis.</p>`;
         } else {
-          html += `<div class="mb-5 overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-alert w-full border-collapse text-left text-[13px]">
+          html += `<div class="mb-5 overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-modern w-full border-collapse text-left text-[13px]">
             <thead><tr><th>Nama Obat</th><th>Kategori</th><th>Sisa Stok</th></tr></thead>
             <tbody>`;
           globalDataAlert.stok_menipis.forEach((o) => {
@@ -454,7 +454,7 @@
         if (!globalDataAlert.batch_expired || globalDataAlert.batch_expired.length === 0) {
           html += `<p class="rounded-xl bg-brand-50 px-3 py-2.5 text-brand-700">Aman, tidak ada batch mendekati expired.</p>`;
         } else {
-          html += `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-alert w-full border-collapse text-left text-[13px]">
+          html += `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="tbl-modern w-full border-collapse text-left text-[13px]">
             <thead><tr><th>Nama Obat</th><th>No. Batch</th><th>Stok</th><th>Tgl Expired</th></tr></thead>
             <tbody>`;
           globalDataAlert.batch_expired.forEach((b) => {

@@ -1,90 +1,115 @@
 <!-- Konten Kasir Utama dengan Split Screen -->
-<div class="container" style="max-width: 100%; padding: 15px; box-sizing: border-box;">
-    
-    <!-- Layout Grid Utama (Kiri: Produk, Kanan: Preview Nota/Kasir) -->
-    <div style="display: grid; grid-template-columns: 1fr 420px; gap: 20px; align-items: start; height: calc(100vh - 100px);">
-        
-        <!-- KOLOM KIRI: Pencarian & Grid Produk -->
-        <div style="display: flex; flex-direction: column; height: 100%; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #ecf0f1; overflow: hidden;">
-            
-            <!-- Baris Pencarian & Tombol Riwayat -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px;">
-                <div style="display: flex; align-items: center; gap: 10px; flex-grow: 1;">
-                    <i class="fa-solid fa-magnifying-glass" style="color: #7f8c8d;"></i>
-                    <input type="text" class="form-control search-box" id="searchInput" placeholder="Cari nama obat cepat..." onkeyup="filterObat()" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; outline: none;">
-                </div>
-                <button onclick="bukaRiwayat()" style="background: #3498db; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px; white-space: nowrap;">
-                    <i class="fa-solid fa-clock-rotate-left"></i> Riwayat
-                </button>
-            </div>
+<div class="grid grid-cols-1 items-start gap-5 lg:h-[calc(100vh-8.5rem)] lg:grid-cols-[minmax(0,1fr)_400px]">
 
-            <!-- Grid Produk (Bisa di-scroll jika banyak) -->
-            <div class="product-grid" id="productGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; overflow-y: auto; padding-right: 5px; flex-grow: 1;"></div>
+    <!-- KOLOM KIRI: Pencarian & Grid Produk -->
+    <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-slate-200 bg-white p-4 shadow-card">
+
+        <!-- Baris Pencarian & Tombol Riwayat -->
+        <div class="mb-3.5 flex items-center justify-between gap-2.5">
+            <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Cari nama obat cepat..."
+                    onkeyup="filterObat()"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15"
+                >
+            </div>
+            <button
+                onclick="bukaRiwayat()"
+                class="flex shrink-0 items-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-700"
+            >
+                <i class="fa-solid fa-clock-rotate-left"></i> Riwayat
+            </button>
         </div>
 
-        <!-- KOLOM KANAN: Preview Nota / Keranjang Belanja -->
-        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #ecf0f1; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;">
-            <div style="border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
-                <h3 style="margin: 0; color: #2c3e50; font-size: 18px;"><i class="fa-solid fa-receipt"></i> Preview Nota Kasir</h3>
-            </div>
-            
-            <!-- Tabel Item Keranjang (Scrollable) -->
-            <div style="flex-grow: 1; overflow-y: auto; max-height: calc(100vh - 380px); margin-bottom: 15px;">
-                <table id="tabelKeranjang" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
-                    <thead>
-                        <tr style="background: #f8f9fa; position: sticky; top: 0; z-index: 10;">
-                            <th style="padding: 8px; border-bottom: 2px solid #ecf0f1;">Obat</th>
-                            <th style="padding: 8px; border-bottom: 2px solid #ecf0f1; text-align: center;">Jml</th>
-                            <th style="padding: 8px; border-bottom: 2px solid #ecf0f1; text-align: right;">Subtotal</th>
-                            <th style="padding: 8px; border-bottom: 2px solid #ecf0f1; text-align: center;">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-
-            <!-- Ringkasan & Pembayaran -->
-            <div style="border-top: 2px solid #ecf0f1; padding-top: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; font-weight: bold;">
-                    <span>Total Bayar:</span>
-                    <span id="grandTotal" style="color: #27ae60;">Rp 0</span>
-                </div>
-
-                <!-- Input Uang Diterima & Kembalian -->
-                <div style="margin-bottom: 12px; padding: 10px; background: #f8f9fa; border-radius: 8px; border: 1px solid #ecf0f1;">
-                    <label style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 4px; font-size: 12px;">Uang Tunai Diterima (Rp):</label>
-                    <input type="number" id="inputUangDiterima" class="form-control" placeholder="Contoh: 50000" style="width: 100%; padding: 8px; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;" onkeyup="hitungKembalian()" onchange="hitungKembalian()">
-                    
-                    <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px;">
-                        <span style="font-weight: bold; color: #555;">Uang Kembalian:</span>
-                        <span id="labelKembalian" style="font-weight: bold; color: #e74c3c; font-size: 15px;">Rp 0</span>
-                    </div>
-                </div>
-
-                <button class="btn-proses" id="btnProsesPembayaran" onclick="prosesTransaksi()" style="background: #2ecc71; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px;">✔ Proses Pembayaran</button>
-                <div id="pesan" style="margin-top: 8px; text-align: center; font-weight: bold; font-size: 13px;"></div>
-            </div>
-        </div>
-
+        <!-- Grid Produk (Bisa di-scroll jika banyak) -->
+        <div
+            class="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-3.5 overflow-y-auto pr-1"
+            id="productGrid"
+        ></div>
     </div>
+
+    <!-- KOLOM KANAN: Preview Nota / Keranjang Belanja -->
+    <div class="flex h-full min-h-0 flex-col rounded-card border border-slate-200 bg-white p-4 shadow-card">
+        <div class="mb-3 border-b border-slate-100 pb-3">
+            <h3 class="flex items-center gap-2 text-base font-semibold text-slate-800">
+                <i class="fa-solid fa-receipt text-brand-600"></i> Preview Nota Kasir
+            </h3>
+        </div>
+
+        <!-- Tabel Item Keranjang (Scrollable) -->
+        <div class="min-h-0 flex-1 overflow-y-auto">
+            <table id="tabelKeranjang" class="tbl-modern w-full text-left text-[13px]">
+                <thead>
+                    <tr class="sticky top-0 z-10">
+                        <th>Obat</th>
+                        <th class="text-center">Jml</th>
+                        <th class="text-right">Subtotal</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- Ringkasan & Pembayaran -->
+        <div class="mt-3 border-t border-slate-100 pt-3">
+            <div class="mb-3 flex items-center justify-between text-lg font-bold text-slate-800">
+                <span>Total Bayar:</span>
+                <span id="grandTotal" class="text-brand-600">Rp 0</span>
+            </div>
+
+            <!-- Input Uang Diterima & Kembalian -->
+            <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Uang Tunai Diterima (Rp):</label>
+                <input
+                    type="number"
+                    id="inputUangDiterima"
+                    placeholder="Contoh: 50000"
+                    onkeyup="hitungKembalian()"
+                    onchange="hitungKembalian()"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
+                >
+
+                <div class="mt-2 flex items-center justify-between text-sm">
+                    <span class="font-semibold text-slate-600">Uang Kembalian:</span>
+                    <span id="labelKembalian" class="text-[15px] font-bold text-slate-400">Rp 0</span>
+                </div>
+            </div>
+
+            <button
+                id="btnProsesPembayaran"
+                onclick="prosesTransaksi()"
+                class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                <i class="fa-solid fa-circle-check"></i> Proses Pembayaran
+            </button>
+            <div id="pesan" class="mt-2 hidden text-center text-[13px] font-semibold"></div>
+        </div>
+    </div>
+
 </div>
 
 <!-- Modal Pop-up Riwayat Transaksi (Tetap dipertahankan) -->
-<div class="modal-overlay" id="riwayatModal" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-    <div class="modal-content" style="background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 700px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-        <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
-            <h3 style="margin: 0; color: #2c3e50;">📜 Riwayat Transaksi</h3>
-            <button class="close-btn" onclick="tutupRiwayat()" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #7f8c8d;">&times;</button>
+<div class="modal-overlay fixed inset-0 items-center justify-center bg-slate-900/50 p-4" id="riwayatModal">
+    <div class="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-pop">
+        <div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h3 class="flex items-center gap-2 text-base font-semibold text-slate-800">
+                <i class="fa-solid fa-clock-rotate-left text-brand-600"></i> Riwayat Transaksi
+            </h3>
+            <button class="text-2xl leading-none text-slate-400 transition-colors hover:text-slate-600" onclick="tutupRiwayat()">&times;</button>
         </div>
-        <div style="max-height: 350px; overflow-y: auto;">
-            <table id="tabelRiwayat" style="width: 100%; border-collapse: collapse; text-align: left;">
+        <div class="max-h-[350px] overflow-y-auto rounded-xl border border-slate-200">
+            <table id="tabelRiwayat" class="tbl-modern w-full text-left">
                 <thead>
-                    <tr style="background: #f8f9fa;">
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1;">ID Nota</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1;">Kasir</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1;">Waktu</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1;">Total Item</th>
-                        <th style="padding: 10px; border-bottom: 2px solid #ecf0f1; text-align: center;">Aksi</th>
+                    <tr>
+                        <th>ID Nota</th>
+                        <th>Kasir</th>
+                        <th>Waktu</th>
+                        <th>Total Item</th>
+                        <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>

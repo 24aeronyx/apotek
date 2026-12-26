@@ -73,15 +73,15 @@
   padding: 20px;
 }
 
-/* Tabel di dalam modal shell (index.html) */
-.tbl-alert th,
-.tbl-alert td {
+/* Tabel rapi untuk halaman hasil revamp (mengalahkan aturan th/td style.css) */
+.tbl-modern th,
+.tbl-modern td {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid #f1f5f9;
-  text-align: left;
+  vertical-align: middle;
 }
 
-.tbl-alert thead th {
+.tbl-modern thead th {
   background-color: #f8fafc;
   border-bottom: 2px solid #e2e8f0;
   color: #64748b;
@@ -89,6 +89,25 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.tbl-modern th.text-center,
+.tbl-modern td.text-center {
+  text-align: center;
+}
+
+.tbl-modern th.text-right,
+.tbl-modern td.text-right {
+  text-align: right;
+}
+
+.tbl-modern tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.tbl-modern tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /* Background halaman login (mengalahkan aturan body di style.css) */

@@ -7,6 +7,15 @@ let keranjang = JSON.parse(localStorage.getItem("keranjang_apotek")) || [];
 let daftarObatMaster = [];
 window.selisihKembalian = 0;
 
+// Escape teks sebelum dimasukkan ke innerHTML
+function escTeks(nilai) {
+  return String(nilai ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 async function muatDaftarObat() {
   try {
     const response = await fetch(`${window.API_URL}/obat`);
@@ -25,7 +34,7 @@ async function muatDaftarObat() {
   } catch (error) {
     console.error("Gagal terhubung ke API:", error);
     document.getElementById("productGrid").innerHTML =
-      "<p style='text-align:center; grid-column: 1/-1; color: red;'>Gagal memuat data dari server.</p>";
+      '<p class="col-span-full text-center font-medium text-rose-600">Gagal memuat data dari server.</p>';
   }
 }
 
@@ -34,69 +43,72 @@ function simpanKeranjang() {
 }
 
 function renderGrid(data) {
-    const grid = document.getElementById("productGrid");
-    grid.innerHTML = "";
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "";
 
-    if (!Array.isArray(data) || data.length === 0) {
-        grid.innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #f8f9fa; border-radius: 12px; border: 1px solid #ecf0f1;">
-                <i class="fa-solid fa-box-open" style="font-size: 40px; color: #94a3b8; margin-bottom: 10px;"></i>
-                <h4 style="margin: 0 0 5px 0; color: #2c3e50; font-size: 15px;">Belum Ada Produk</h4>
-                <p style="margin: 0; color: #7f8c8d; font-size: 13px;">Tambahkan obat melalui menu Master Obat.</p>
-            </div>
-        `;
-        return;
-    }
+  if (!Array.isArray(data) || data.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full flex flex-col items-center gap-2 rounded-card border border-slate-200 bg-slate-50 p-10 text-center">
+        <i class="fa-solid fa-box-open text-4xl text-slate-400"></i>
+        <h4 class="text-[15px] font-semibold text-slate-800">Belum Ada Produk</h4>
+        <p class="text-[13px] text-slate-500">Tambahkan obat melalui menu Master Obat.</p>
+      </div>
+    `;
+    return;
+  }
 
-    data.sort((a, b) => (a.stok === 0 ? 1 : 0) - (b.stok === 0 ? 1 : 0));
+  data.sort((a, b) => (a.stok === 0 ? 1 : 0) - (b.stok === 0 ? 1 : 0));
 
-    data.forEach((obat) => {
-        const itemDiKeranjang = keranjang.find((item) => item.id_obat === obat.id);
-        const qtySekarang = itemDiKeranjang ? itemDiKeranjang.jumlah : 0;
-        const stokTersedia = obat.stok - qtySekarang;
-        const isHabis = obat.stok === 0;
+  data.forEach((obat) => {
+    const itemDiKeranjang = keranjang.find((item) => item.id_obat === obat.id);
+    const qtySekarang = itemDiKeranjang ? itemDiKeranjang.jumlah : 0;
+    const stokTersedia = obat.stok - qtySekarang;
+    const isHabis = obat.stok === 0;
+    const namaObat = escTeks(obat.nama);
 
-        const card = document.createElement("div");
-        card.className = "card";
-        card.style.cssText = "background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; height: 210px; box-sizing: border-box; box-shadow: 0 2px 4px rgba(0,0,0,0.02);";
+    const card = document.createElement("div");
+    card.className = `flex h-[215px] flex-col justify-between rounded-xl border border-slate-200 bg-white p-2.5 shadow-card transition ${
+      isHabis ? "opacity-70" : "hover:border-brand-300 hover:shadow-pop"
+    }`;
 
-        let bagianGambar = "";
-        if (obat.gambar && obat.gambar.trim() !== "" && obat.gambar !== "null" && obat.gambar !== "undefined") {
-            bagianGambar = `
-                <div class="product-img-container" style="width: 100%; height: 90px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; border-radius: 6px; overflow: hidden; margin-bottom: 6px;">
-                    <img src="${obat.gambar}" alt="${obat.nama}" style="width: 100%; height: 90px; object-fit: cover;"
-                         onerror="this.parentElement.innerHTML='<i class=&quot;fa-solid fa-pills&quot; style=&quot;color: #94a3b8; font-size: 24px;&quot;></i>'">
-                </div>
-            `;
-        } else {
-            bagianGambar = `
-                <div class="product-img-container" style="width: 100%; height: 90px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; border-radius: 6px; margin-bottom: 6px;">
-                    <i class="fa-solid fa-pills" style="color: #94a3b8; font-size: 24px;"></i>
-                </div>
-            `;
-        }
+    const bagianGambar =
+      obat.gambar && obat.gambar.trim() !== "" && obat.gambar !== "null" && obat.gambar !== "undefined"
+        ? `<div class="mb-1.5 flex h-[90px] items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+               <img src="${obat.gambar}" alt="${namaObat}" class="h-[90px] w-full object-cover"
+                    onerror="this.parentElement.innerHTML='<i class=&quot;fa-solid fa-pills text-2xl text-slate-400&quot;></i>'">
+           </div>`
+        : `<div class="mb-1.5 flex h-[90px] items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+               <i class="fa-solid fa-pills text-2xl text-slate-400"></i>
+           </div>`;
 
-        card.innerHTML = `
-            <div>
-                ${bagianGambar}
-                <h4 style="margin: 0 0 2px 0; font-size: 13px; color: #1e293b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${obat.nama}">${obat.nama}</h4>
-                <p style="color: #27ae60; font-weight: bold; margin: 0 0 2px 0; font-size: 12px;">${formatRupiah(obat.harga)}</p>
-                <p style="margin: 0; font-size: 11px; color: ${isHabis ? '#e74c3c' : '#64748b'}; font-weight: 500;">
-                    ${isHabis ? 'Stok Kosong' : 'Sisa: ' + obat.stok}
-                </p>
-            </div>
-            
-            <div style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; padding: 4px; border-radius: 6px;">
-                <button class="btn-qty" onclick="ubahQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, -1, ${obat.stok})" ${qtySekarang === 0 ? "disabled" : ""} style="background: #fff; border: 1px solid #cbd5e1; width: 24px; height: 24px; border-radius: 4px; cursor: pointer;"><i class="fa-solid fa-minus" style="font-size: 9px;"></i></button>
-                
-                <input type="number" class="qty-input-custom" value="${qtySekarang}" min="0" max="${obat.stok}" style="width: 35px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11px; padding: 2px;"
-                       oninput="ketikQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, this.value, ${obat.stok})">
-                       
-                <button class="btn-qty" onclick="ubahQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, 1, ${obat.stok})" ${stokTersedia <= 0 ? "disabled" : ""} style="background: #fff; border: 1px solid #cbd5e1; width: 24px; height: 24px; border-radius: 4px; cursor: pointer;"><i class="fa-solid fa-plus" style="font-size: 9px;"></i></button>
-            </div>
-        `;
-        grid.appendChild(card);
-    });
+    const kelasTombolQty =
+      "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40";
+
+    card.innerHTML = `
+      <div>
+        ${bagianGambar}
+        <h4 class="truncate text-[13px] font-semibold text-slate-800" title="${namaObat}">${namaObat}</h4>
+        <p class="text-xs font-bold text-brand-600">${formatRupiah(obat.harga)}</p>
+        <p class="text-[11px] font-medium ${isHabis ? "text-rose-500" : "text-slate-500"}">
+          ${isHabis ? "Stok Kosong" : "Sisa: " + obat.stok}
+        </p>
+      </div>
+
+      <div class="mt-1.5 flex items-center justify-between gap-1 rounded-lg bg-slate-50 p-1">
+        <button class="${kelasTombolQty}" onclick="ubahQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, -1, ${obat.stok})" ${qtySekarang === 0 ? "disabled" : ""}>
+          <i class="fa-solid fa-minus text-[9px]"></i>
+        </button>
+
+        <input type="number" class="qty-input-custom" value="${qtySekarang}" min="0" max="${obat.stok}"
+               oninput="ketikQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, this.value, ${obat.stok})">
+
+        <button class="${kelasTombolQty}" onclick="ubahQtyCard(${obat.id}, '${obat.nama}', ${obat.harga}, 1, ${obat.stok})" ${stokTersedia <= 0 ? "disabled" : ""}>
+          <i class="fa-solid fa-plus text-[9px]"></i>
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
 }
 
 function filterObat() {
@@ -144,7 +156,7 @@ function renderTabelKeranjang() {
   tbody.innerHTML = "";
 
   if (keranjang.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px; color: #94a3b8;">Keranjang belanja kosong</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400">Keranjang belanja kosong</td></tr>';
     document.getElementById("grandTotal").innerText = formatRupiah(0);
     hitungKembalian();
     return;
@@ -158,13 +170,17 @@ function renderTabelKeranjang() {
 
     tbody.innerHTML += `
         <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #f1f5f9;"><strong>${item.nama}</strong><br><small style="color:#64748b;">${formatRupiah(item.harga)}</small></td>
-            <td style="padding: 8px; border-bottom: 1px solid #f1f5f9; text-align: center;">
-                <input type="number" value="${item.jumlah}" min="1" style="width: 40px; padding: 4px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px;" oninput="ubahJumlahModal(${index}, this.value)">
+            <td class="align-top">
+                <span class="block font-semibold text-slate-800">${escTeks(item.nama)}</span>
+                <small class="text-slate-500">${formatRupiah(item.harga)}</small>
             </td>
-            <td style="padding: 8px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 500;">${formatRupiah(subtotal)}</td>
-            <td style="padding: 8px; border-bottom: 1px solid #f1f5f9; text-align: center;">
-                <button onclick="hapusItem(${index})" style="background: #fee2e2; color: #ef4444; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+            <td class="text-center">
+                <input type="number" value="${item.jumlah}" min="1" oninput="ubahJumlahModal(${index}, this.value)"
+                       class="w-14 rounded-md border border-slate-200 px-2 py-1 text-center text-[13px] text-slate-800 outline-none focus:border-brand-500">
+            </td>
+            <td class="text-right font-medium text-slate-800">${formatRupiah(subtotal)}</td>
+            <td class="text-center">
+                <button onclick="hapusItem(${index})" class="rounded-md bg-rose-50 px-2 py-1 text-rose-500 transition-colors hover:bg-rose-100"><i class="fa-solid fa-trash"></i></button>
             </td>
         </tr>
     `;
@@ -308,20 +324,20 @@ async function prosesTransaksi() {
 async function bukaRiwayat() {
   document.getElementById("riwayatModal").style.display = "flex";
   const tbody = document.querySelector("#tabelRiwayat tbody");
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Memuat data...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat data...</td></tr>';
   try {
     const response = await fetch(`${window.API_URL}/laporan/harian`);
     const data = await response.json();
     tbody.innerHTML = "";
     if (data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada riwayat.</td></tr>';
       return;
     }
     data.forEach((t) => {
-      tbody.innerHTML += `<tr><td>#${t.id_nota}</td><td>${t.kasir}</td><td>${t.waktu}</td><td>${t.total_item} Item</td><td><button onclick="cetakUlang(${t.id_nota})" style="background:#27ae60; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-print"></i></button></td></tr>`;
+      tbody.innerHTML += `<tr><td class="font-semibold text-slate-800">#${t.id_nota}</td><td>${escTeks(t.kasir)}</td><td class="whitespace-nowrap">${escTeks(t.waktu)}</td><td>${t.total_item} Item</td><td class="text-center"><button onclick="cetakUlang(${t.id_nota})" class="rounded-md bg-brand-600 px-2.5 py-1 text-white transition-colors hover:bg-brand-700"><i class="fa-solid fa-print"></i></button></td></tr>`;
     });
   } catch (e) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:red;">Gagal memuat riwayat.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-rose-600">Gagal memuat riwayat.</td></tr>';
   }
 }
 

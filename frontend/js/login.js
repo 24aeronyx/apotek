@@ -61,6 +61,11 @@ async function prosesLogin(event) {
     tampilPesan('loading', '<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi akun...');
     aturTombolLogin(true);
 
+    // Bersihkan sisa sesi lama (sebelum RBAC aktif) agar token/role/permission terisi bersih
+    localStorage.removeItem('token_apotek');
+    localStorage.removeItem('role_apotek');
+    localStorage.removeItem('permissions_apotek');
+
     try {
         const response = await fetch(`${window.API_URL}/login`, {
             method: 'POST',

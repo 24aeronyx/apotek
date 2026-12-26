@@ -1,6 +1,7 @@
 import os
 import re
 
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -10,10 +11,14 @@ from fastapi.staticfiles import StaticFiles
 
 from sqlalchemy import inspect, text
 
+from backend.audit import catat_log
 from backend.database import SessionLocal, engine
+from backend.layanan_backup import mulai_penjadwal_backup
 from backend.models import Base, Role, User
 from backend.permissions import DESKRIPSI_ROLE_BAWAAN, ROLE_BAWAAN
 from backend.routers import (
+    backup,
+    excel_obat,
     laporan,
     obat,
     pembelian,
@@ -64,11 +69,54 @@ def pastikan_skema_role() -> None:
         db.close()
 
 
+def pastikan_skema_identitas() -> None:
+    """Migrasi ringan idempotent: kolom nama/nik pengguna + pelebaran kolom pelaku transaksi."""
+    inspector = inspect(engine)
+    kolom_users = {kolom["name"] for kolom in inspector.get_columns("users")}
+
+    with engine.begin() as conn:
+        if "nama" not in kolom_users:
+            conn.execute(text("ALTER TABLE users ADD COLUMN nama VARCHAR(100) NULL"))
+        if "nik" not in kolom_users:
+            conn.execute(text("ALTER TABLE users ADD COLUMN nik VARCHAR(30) NULL"))
+
+        # Kolom pelaku transaksi dilebarkan agar muat format "Nama (NIK)".
+        conn.execute(text("ALTER TABLE sales MODIFY kasir VARCHAR(120) NULL"))
+        conn.execute(text("ALTER TABLE purchases MODIFY user_pembuat VARCHAR(120) NULL"))
+
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX uq_users_nik ON users (nik)"))
+    except Exception:
+        # Index sudah ada (atau NIK ganda pada data lama) -> lewati
+        pass
+
+    db = SessionLocal()
+    try:
+        # Backfill nama akun lama dengan username-nya agar header & log tidak kosong.
+        for akun in db.query(User).filter((User.nama.is_(None)) | (User.nama == "")).all():
+            akun.nama = akun.username
+        db.commit()
+    finally:
+        db.close()
+
+
+pastikan_skema_identitas()
 pastikan_skema_role()
 EKSTENSI_GAMBAR_DIIZINKAN = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 UKURAN_MAKS_GAMBAR = 5 * 1024 * 1024
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    event_berhenti = mulai_penjadwal_backup()
+    try:
+        yield
+    finally:
+        event_berhenti.set()
+
+
+app = FastAPI(lifespan=lifespan)
 
 # 1. Pastikan folder gambar backend tersedia
 os.makedirs("backend/static/images", exist_ok=True)
@@ -183,12 +231,14 @@ app.include_router(pembelian.router)
 app.include_router(stok.router)
 app.include_router(supplier.router)
 app.include_router(retur.router)
+app.include_router(excel_obat.router)
+app.include_router(backup.router)
 
 
 @app.post("/upload-gambar")
 def upload_gambar(
     file: UploadFile = File(...),
-    _user=Depends(require_permission("master_obat")),
+    current_user=Depends(require_permission("master_obat")),
 ):
     try:
         nama_asli = os.path.basename(file.filename or "")
@@ -218,6 +268,23 @@ def upload_gambar(
 
         with open(file_path, "wb") as buffer:
             buffer.write(isi)
+
+        db = SessionLocal()
+        try:
+            catat_log(
+                db,
+                current_user,
+                "UPLOAD",
+                "master_obat",
+                "gambar_obat",
+                None,
+                f"Upload gambar '{nama_asli}' -> {nama_aman} ({len(isi)} byte)",
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+        finally:
+            db.close()
 
         return {
             "url_gambar": f"http://127.0.0.1:8000/backend-static/images/{nama_aman}"

@@ -2,6 +2,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
+from backend.audit import catat_log, keterangan_beraktor, label_aktor
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine, Purchase, PurchaseItem
 from backend.routers.user import require_permission
@@ -22,11 +23,12 @@ def get_db():
 def tambah_pembelian_stok(
     data: PembelianRequest,
     db: Session = Depends(get_db),
-    _user=Depends(require_permission("pembelian")),
+    current_user=Depends(require_permission("pembelian")),
 ):
     try:
         subtotal_keseluruhan = 0
         waktu_sekarang = datetime.now()
+        aktor = label_aktor(current_user)
 
         purchase_baru = Purchase(
             supplier_id=data.supplier_id,
@@ -36,7 +38,7 @@ def tambah_pembelian_stok(
             tanggal_pembelian=waktu_sekarang,
             diskon_nominal=data.diskon_nominal or 0,
             termasuk_ppn=data.termasuk_ppn or False,
-            user_pembuat=data.user_pembuat,
+            user_pembuat=aktor,
         )
         db.add(purchase_baru)
         db.flush()
@@ -95,7 +97,10 @@ def tambah_pembelian_stok(
                 jenis_transaksi="PEMBELIAN/FAKTUR",
                 jumlah=item.jumlah,
                 stok_sisa=stok_terkini,
-                keterangan=f"Faktur Masuk #{data.nomor_faktur} (Batch: {item.nomor_batch})",
+                keterangan=keterangan_beraktor(
+                    f"Faktur Masuk #{data.nomor_faktur} (Batch: {item.nomor_batch})",
+                    current_user,
+                ),
             )
             db.add(kartu)
 
@@ -103,6 +108,15 @@ def tambah_pembelian_stok(
         grand_total = setelah_diskon if data.termasuk_ppn else setelah_diskon * 1.11
 
         purchase_baru.total_pembayaran = round(grand_total)
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "pembelian",
+            "purchases",
+            purchase_baru.id,
+            f"Faktur #{data.nomor_faktur}: {len(data.items)} item, total Rp{purchase_baru.total_pembayaran:,.0f}",
+        )
         db.commit()
 
         return {

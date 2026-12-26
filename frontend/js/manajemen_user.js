@@ -107,7 +107,34 @@ function ringkasMenuUser(permissions) {
 window.muatManajemenUser = async function () {
     await muatKatalogMenuUser();
     await Promise.all([muatPenggunaUser(), muatRoleUser()]);
+    await Promise.all([muatLogAktivitas(), muatInfoBackup()]);
+    pasangFilterLogAktivitas();
 };
+
+let filterLogSudahTerpasang = false;
+
+function pasangFilterLogAktivitas() {
+    if (filterLogSudahTerpasang) return;
+    const inputCari = document.getElementById("filterCariLog");
+    const selectMenu = document.getElementById("filterMenuLog");
+    if (!inputCari && !selectMenu) return;
+    filterLogSudahTerpasang = true;
+
+    let timer = null;
+    if (inputCari) {
+        inputCari.addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                muatLogAktivitas();
+            }, 400);
+        });
+    }
+    if (selectMenu) {
+        selectMenu.addEventListener("change", function () {
+            muatLogAktivitas();
+        });
+    }
+}
 
 async function muatPenggunaUser() {
     const tbody = document.querySelector("#tabelUser tbody");
@@ -163,7 +190,10 @@ function renderTabelUser(data) {
             return `
                 <tr class="hover:bg-emerald-50/40">
                     <td class="px-4 py-3.5 align-top">
-                        <div class="font-semibold text-slate-800">${escUserHtml(user.username)}</div>
+                        <div class="font-semibold text-slate-800">${escUserHtml(user.nama || user.username)}</div>
+                        <div class="text-[11px] text-slate-500">
+                            NIK: ${escUserHtml(user.nik || "-")} &middot; @${escUserHtml(user.username)}
+                        </div>
                         <div class="text-[11px] text-slate-400">${escUserHtml(sumber)}</div>
                     </td>
                     <td class="px-4 py-3.5 align-top">
@@ -369,6 +399,12 @@ window.bukaModalTambahUser = function () {
     const usernameInput = document.getElementById("inputUsernameUser");
     if (usernameInput) usernameInput.value = "";
 
+    const namaInput = document.getElementById("inputNamaUser");
+    if (namaInput) namaInput.value = "";
+
+    const nikInput = document.getElementById("inputNikUser");
+    if (nikInput) nikInput.value = "";
+
     const passwordInput = document.getElementById("inputPasswordUser");
     if (passwordInput) passwordInput.value = "";
 
@@ -398,6 +434,12 @@ window.bukaModalEditUser = function (userId) {
     const usernameInput = document.getElementById("inputUsernameUser");
     if (usernameInput) usernameInput.value = user.username || "";
 
+    const namaInput = document.getElementById("inputNamaUser");
+    if (namaInput) namaInput.value = user.nama || "";
+
+    const nikInput = document.getElementById("inputNikUser");
+    if (nikInput) nikInput.value = user.nik || "";
+
     const passwordInput = document.getElementById("inputPasswordUser");
     if (passwordInput) passwordInput.value = "";
 
@@ -419,16 +461,32 @@ window.simpanUser = async function (event) {
 
     const idInput = document.getElementById("userId");
     const usernameInput = document.getElementById("inputUsernameUser");
+    const namaInput = document.getElementById("inputNamaUser");
+    const nikInput = document.getElementById("inputNikUser");
     const passwordInput = document.getElementById("inputPasswordUser");
     const selectRole = document.getElementById("selectRoleUser");
 
     const idUser = idInput ? idInput.value.trim() : "";
     const username = usernameInput ? usernameInput.value.trim() : "";
+    const nama = namaInput ? namaInput.value.trim() : "";
+    const nik = nikInput ? nikInput.value.replace(/[\s.-]/g, "") : "";
     const password = passwordInput ? passwordInput.value : "";
     const roleId = selectRole && selectRole.value ? Number(selectRole.value) : null;
 
     if (!username) {
         tampilkanAlertUser("Data Belum Lengkap", "Username wajib diisi.", "error");
+        return;
+    }
+    if (!nama) {
+        tampilkanAlertUser("Data Belum Lengkap", "Nama lengkap wajib diisi.", "error");
+        return;
+    }
+    if (!/^\d{8,20}$/.test(nik)) {
+        tampilkanAlertUser(
+            "NIK Tidak Valid",
+            "NIK wajib berupa angka 8 sampai 20 digit.",
+            "error",
+        );
         return;
     }
     if (!idUser && password.trim().length < 3) {
@@ -444,7 +502,7 @@ window.simpanUser = async function (event) {
         return;
     }
 
-    const payload = { username: username, role_id: roleId };
+    const payload = { username: username, nama: nama, nik: nik, role_id: roleId };
     if (password) payload.password = password;
 
     try {
@@ -594,6 +652,81 @@ window.tutupModalHapus = function () {
     setModalVisibilityUser(document.getElementById("modalHapus"), false);
 };
 
+/* --- Log Aktivitas --- */
+function kelasBadgeAksi(aksi) {
+    const nilai = String(aksi || "").toUpperCase();
+    if (nilai === "LOGIN") return "bg-sky-50 text-sky-700";
+    if (nilai === "BUAT" || nilai === "IMPORT") return "bg-emerald-50 text-emerald-700";
+    if (nilai === "UBAH" || nilai === "BACKUP" || nilai === "UPLOAD") return "bg-amber-50 text-amber-700";
+    if (nilai === "HAPUS") return "bg-rose-50 text-rose-700";
+    return "bg-slate-100 text-slate-600";
+}
+
+function renderTabelLogAktivitas(data) {
+    const tbody = document.querySelector("#tabelLogAktivitas tbody");
+    if (!tbody) return;
+
+    if (!Array.isArray(data) || data.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                    Belum ada aktivitas tercatat.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = data
+        .map(function (log) {
+            return `
+                <tr class="hover:bg-emerald-50/40">
+                    <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-500">${escUserHtml(log.waktu || "-")}</td>
+                    <td class="px-4 py-3.5 align-top">
+                        <div class="font-semibold text-slate-800">${escUserHtml(log.aktor || "-")}</div>
+                        <div class="text-[11px] text-slate-400">${escUserHtml(log.username || "-")}</div>
+                    </td>
+                    <td class="px-4 py-3.5 align-top">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${kelasBadgeAksi(log.aksi)}">
+                            ${escUserHtml(log.aksi || "-")}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-600">${escUserHtml(log.menu || "-")}</td>
+                    <td class="px-4 py-3.5 align-top text-[12.5px] leading-relaxed text-slate-600">
+                        ${escUserHtml(log.detail || "-")}
+                    </td>
+                </tr>
+            `;
+        })
+        .join("");
+}
+
+window.muatLogAktivitas = async function () {
+    const tbody = document.querySelector("#tabelLogAktivitas tbody");
+    if (!tbody) return;
+
+    const cariEl = document.getElementById("filterCariLog");
+    const menuEl = document.getElementById("filterMenuLog");
+    const params = new URLSearchParams();
+    if (menuEl && menuEl.value) params.set("menu", menuEl.value);
+    if (cariEl && cariEl.value.trim()) params.set("cari", cariEl.value.trim());
+    params.set("limit", "150");
+
+    try {
+        const data = await ambilDataUser(`/audit-log?${params.toString()}`);
+        renderTabelLogAktivitas(data);
+    } catch (error) {
+        console.error("Gagal memuat log aktivitas:", error);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="px-4 py-8 text-center font-medium text-rose-600">
+                    Gagal memuat log aktivitas: ${escUserHtml(error.message)}
+                </td>
+            </tr>
+        `;
+    }
+};
+
 window.eksekusiHapus = async function () {
     const tipeInput = document.getElementById("hapusTipe");
     const idInput = document.getElementById("hapusId");
@@ -615,5 +748,105 @@ window.eksekusiHapus = async function () {
     } catch (error) {
         tutupModalHapus();
         tampilkanAlertUser("Gagal Menghapus", error.message, "error");
+    }
+};
+
+/* --- Backup Database --- */
+function formatUkuranByte(ukuran) {
+    const nilai = Number(ukuran || 0);
+    if (nilai >= 1048576) return `${(nilai / 1048576).toFixed(2)} MB`;
+    if (nilai >= 1024) return `${(nilai / 1024).toFixed(1)} KB`;
+    return `${nilai} B`;
+}
+
+function renderTabelBackup(daftar) {
+    const tbody = document.querySelector("#tabelBackup tbody");
+    if (!tbody) return;
+
+    if (!Array.isArray(daftar) || daftar.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="3" class="px-4 py-8 text-center text-slate-400">
+                    Belum ada file backup di folder backup.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = daftar
+        .map(function (berkas) {
+            const url = `${window.API_URL}/backup-db/unduh/${encodeURIComponent(berkas.nama)}`;
+            return `
+                <tr class="hover:bg-emerald-50/40">
+                    <td class="px-4 py-3.5 align-top font-medium text-slate-700">
+                        <a class="text-emerald-700 underline-offset-2 hover:underline" href="${escUserHtml(url)}" target="_blank" rel="noopener">
+                            ${escUserHtml(berkas.nama)}
+                        </a>
+                    </td>
+                    <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-500">${escUserHtml(berkas.waktu || "-")}</td>
+                    <td class="px-4 py-3.5 align-top text-[12.5px] text-slate-500">${escUserHtml(formatUkuranByte(berkas.ukuran))}</td>
+                </tr>
+            `;
+        })
+        .join("");
+}
+
+window.muatInfoBackup = async function () {
+    const tbody = document.querySelector("#tabelBackup tbody");
+    try {
+        const info = await ambilDataUser("/backup-info");
+        const jadwalEl = document.getElementById("infoBackupJadwal");
+        const terakhirEl = document.getElementById("infoBackupTerakhir");
+        const jumlahEl = document.getElementById("infoBackupJumlah");
+
+        if (jadwalEl) {
+            jadwalEl.textContent = info.otomatis_aktif
+                ? `Aktif tiap hari ${info.jam_otomatis}`
+                : "Nonaktif";
+        }
+        if (terakhirEl) {
+            terakhirEl.textContent = info.terakhir ? info.terakhir.waktu : "Belum ada";
+        }
+        if (jumlahEl) {
+            jumlahEl.textContent = `${info.jumlah_file} file (maks ${info.simpan_maks})`;
+        }
+        renderTabelBackup(info.daftar || []);
+    } catch (error) {
+        console.error("Gagal memuat info backup:", error);
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="3" class="px-4 py-8 text-center font-medium text-rose-600">
+                        Gagal memuat daftar backup: ${escUserHtml(error.message)}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+};
+
+window.jalankanBackupDatabase = async function () {
+    const tombol = document.getElementById("btnBackupDatabase");
+    if (tombol) {
+        tombol.disabled = true;
+        tombol.classList.add("opacity-60");
+    }
+    try {
+        const hasil = await ambilDataUser("/backup-db", { method: "POST" });
+        const namaBerkas = hasil && hasil.backup ? hasil.backup.berkas : "";
+        tampilkanAlertUser(
+            "Backup Berhasil",
+            `File backup berhasil dibuat${namaBerkas ? ": " + namaBerkas : "."}`,
+            "success",
+        );
+        await Promise.all([muatInfoBackup(), muatLogAktivitas()]);
+    } catch (error) {
+        tampilkanAlertUser("Backup Gagal", error.message, "error");
+    } finally {
+        if (tombol) {
+            tombol.disabled = false;
+            tombol.classList.remove("opacity-60");
+        }
     }
 };

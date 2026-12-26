@@ -339,7 +339,11 @@ async function prosesTransaksi() {
     return;
   }
 
-  const kasirAktif = localStorage.getItem("user_apotek") || "admin";
+  const kasirAktif = (function () {
+    const namaKasir = localStorage.getItem("nama_apotek") || localStorage.getItem("user_apotek") || "admin";
+    const nikKasir = localStorage.getItem("nik_apotek") || "";
+    return nikKasir ? `${namaKasir} (${nikKasir})` : namaKasir;
+  })();
   const uangTunaiVal = parseFloat(document.getElementById("inputUangDiterima")?.value || "0") || 0;
 
   setPesanKasir("info", '<i class="fa-solid fa-spinner fa-spin"></i> Memproses transaksi...');

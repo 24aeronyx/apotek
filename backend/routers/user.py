@@ -1,9 +1,11 @@
+import re
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
+from backend.audit import catat_log, label_aktor
 from backend.database import SessionLocal
-from backend.models import AuthSession, Role, User
+from backend.models import AuditLog, AuthSession, Role, User
 from backend.permissions import (
     MENU_PERMISSIONS,
     normalisasi_permissions,
@@ -83,6 +85,7 @@ def login_user(data: LoginRequest, db=Depends(get_db)):
     token = secrets.token_urlsafe(32)
     try:
         db.add(AuthSession(token=token, user_id=user.id))
+        catat_log(db, user, "LOGIN", "manajemen_user", "users", user.id, f"Login berhasil: {label_aktor(user)}")
         db.commit()
     except Exception as e:
         db.rollback()
@@ -91,6 +94,8 @@ def login_user(data: LoginRequest, db=Depends(get_db)):
     return {
         "message": "Login berhasil",
         "username": user.username,
+        "nama": user.nama or user.username,
+        "nik": user.nik,
         "role": user.role.nama_role if user.role else None,
         "permissions": permissions_efektif(user),
         "token": token,
@@ -110,6 +115,9 @@ def profil_saya(current_user: User = Depends(get_current_user)):
     return {
         "id": current_user.id,
         "username": current_user.username,
+        "nama": current_user.nama or current_user.username,
+        "nik": current_user.nik,
+        "aktor": label_aktor(current_user),
         "role": current_user.role.nama_role if current_user.role else None,
         "role_id": current_user.role_id,
         "permissions": permissions_efektif(current_user),
@@ -135,12 +143,40 @@ def _user_ke_dict(user: User) -> dict:
     return {
         "id": user.id,
         "username": user.username,
+        "nama": user.nama or user.username,
+        "nik": user.nik,
+        "aktor": label_aktor(user),
         "role_id": user.role_id,
         "role": user.role.nama_role if user.role else None,
         "permissions": perms,
         "sumber_akses": "role" if user.role else "langsung",
         "jumlah_akses": sum(1 for nilai in perms.values() if nilai),
     }
+
+
+def _validasi_nama(nilai: str) -> str:
+    nama = (nilai or "").strip()
+    if not nama:
+        raise HTTPException(status_code=422, detail="Nama lengkap wajib diisi.")
+    if len(nama) > 100:
+        raise HTTPException(status_code=422, detail="Nama maksimal 100 karakter.")
+    return nama
+
+
+def _validasi_nik(nilai: str, db, user_id: int | None = None) -> str:
+    nik = re.sub(r"[\s.-]", "", nilai or "")
+    if not re.fullmatch(r"\d{8,20}", nik):
+        raise HTTPException(
+            status_code=422,
+            detail="NIK wajib berupa angka 8 sampai 20 digit.",
+        )
+    duplikat = db.query(User).filter(User.nik == nik).first()
+    if duplikat and duplikat.id != user_id:
+        raise HTTPException(
+            status_code=400,
+            detail=f"NIK '{nik}' sudah dipakai pengguna lain ({duplikat.username}).",
+        )
+    return nik
 
 
 def _pastikan_admin_tersisa(db, user_id: int) -> None:
@@ -166,7 +202,7 @@ def get_roles(db=Depends(get_db), _user: User = Depends(require_permission("mana
 def buat_role(
     data: RoleCreate,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     try:
         nama_role = (data.nama_role or "").strip()
@@ -181,6 +217,16 @@ def buat_role(
             permissions=normalisasi_permissions(data.permissions),
         )
         db.add(role)
+        db.flush()
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "manajemen_user",
+            "roles",
+            role.id,
+            f"Membuat role '{nama_role}'",
+        )
         db.commit()
         db.refresh(role)
         return {"message": f"Role '{nama_role}' berhasil dibuat.", "id": role.id}
@@ -197,7 +243,7 @@ def perbarui_role(
     role_id: int,
     data: RoleUpdate,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     try:
         role = db.query(Role).filter(Role.id == role_id).first()
@@ -224,6 +270,18 @@ def perbarui_role(
                 perms["manajemen_user"] = True
             role.permissions = perms
 
+        menu_aktif = [
+            key for key, nilai in normalisasi_permissions(role.permissions).items() if nilai
+        ]
+        catat_log(
+            db,
+            current_user,
+            "UBAH",
+            "manajemen_user",
+            "roles",
+            role.id,
+            f"Memperbarui role '{role.nama_role}' (menu: {', '.join(menu_aktif) or '-'})",
+        )
         db.commit()
         db.refresh(role)
         return {"message": f"Role '{role.nama_role}' berhasil diperbarui."}
@@ -239,7 +297,7 @@ def perbarui_role(
 def hapus_role(
     role_id: int,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     try:
         role = db.query(Role).filter(Role.id == role_id).first()
@@ -253,6 +311,15 @@ def hapus_role(
                 detail="Role masih dipakai pengguna, pindahkan pengguna ke role lain terlebih dahulu.",
             )
         nama_role = role.nama_role
+        catat_log(
+            db,
+            current_user,
+            "HAPUS",
+            "manajemen_user",
+            "roles",
+            role.id,
+            f"Menghapus role '{nama_role}'",
+        )
         db.delete(role)
         db.commit()
         return {"message": f"Role '{nama_role}' berhasil dihapus."}
@@ -273,7 +340,7 @@ def get_users(db=Depends(get_db), _user: User = Depends(require_permission("mana
 def buat_pengguna(
     data: UserCreate,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     try:
         username = (data.username or "").strip()
@@ -281,6 +348,9 @@ def buat_pengguna(
             raise HTTPException(status_code=422, detail="Username wajib diisi.")
         if db.query(User).filter(User.username == username).first():
             raise HTTPException(status_code=400, detail="Username sudah digunakan, pilih nama lain.")
+
+        nama = _validasi_nama(data.nama)
+        nik = _validasi_nik(data.nik, db)
 
         role_id = data.role_id
         if role_id is not None:
@@ -291,11 +361,23 @@ def buat_pengguna(
 
         user_baru = User(
             username=username,
+            nama=nama,
+            nik=nik,
             password_hash=data.password,
             permissions=normalisasi_permissions(data.permissions),
             role_id=role_id,
         )
         db.add(user_baru)
+        db.flush()
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "manajemen_user",
+            "users",
+            user_baru.id,
+            f"Membuat pengguna '{username}' - {nama} (NIK {nik})",
+        )
         db.commit()
         db.refresh(user_baru)
         return {"message": f"Sukses! User '{username}' berhasil dibuat.", "id": user_baru.id}
@@ -312,7 +394,7 @@ def perbarui_pengguna(
     user_id: int,
     data: UserUpdate,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     try:
         user = db.query(User).filter(User.id == user_id).first()
@@ -326,6 +408,12 @@ def perbarui_pengguna(
             if username != user.username and db.query(User).filter(User.username == username).first():
                 raise HTTPException(status_code=400, detail="Username sudah digunakan, pilih nama lain.")
             user.username = username
+
+        if data.nama is not None:
+            user.nama = _validasi_nama(data.nama)
+
+        if data.nik is not None and data.nik.strip() != (user.nik or ""):
+            user.nik = _validasi_nik(data.nik, db, user.id)
 
         if data.password:
             user.password_hash = data.password
@@ -345,6 +433,16 @@ def perbarui_pengguna(
         if data.permissions is not None:
             user.permissions = normalisasi_permissions(data.permissions)
 
+        catat_log(
+            db,
+            current_user,
+            "UBAH",
+            "manajemen_user",
+            "users",
+            user.id,
+            f"Memperbarui pengguna '{user.username}' - {user.nama or user.username}"
+            + (f" (NIK {user.nik})" if user.nik else ""),
+        )
         db.commit()
         db.refresh(user)
         return {"message": f"Data pengguna '{user.username}' berhasil diperbarui."}
@@ -373,6 +471,15 @@ def hapus_pengguna(
         _pastikan_admin_tersisa(db, user.id)
 
         nama_user = user.username
+        catat_log(
+            db,
+            current_user,
+            "HAPUS",
+            "manajemen_user",
+            "users",
+            user.id,
+            f"Menghapus pengguna '{nama_user}' - {label_aktor(user)}",
+        )
         db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
         db.delete(user)
         db.commit()
@@ -385,11 +492,54 @@ def hapus_pengguna(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.get("/audit-log")
+def get_audit_log(
+    menu: str | None = None,
+    aksi: str | None = None,
+    cari: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    db=Depends(get_db),
+    _user: User = Depends(require_permission("manajemen_user")),
+):
+    query = db.query(AuditLog)
+    if menu:
+        query = query.filter(AuditLog.menu == menu.strip())
+    if aksi:
+        query = query.filter(AuditLog.aksi == aksi.strip())
+    if cari:
+        pola = f"%{cari.strip()}%"
+        query = query.filter(
+            (AuditLog.nama.like(pola))
+            | (AuditLog.username.like(pola))
+            | (AuditLog.nik.like(pola))
+            | (AuditLog.detail.like(pola))
+        )
+
+    baris = query.order_by(AuditLog.waktu.desc(), AuditLog.id.desc()).limit(limit).all()
+    return [
+        {
+            "id": item.id,
+            "waktu": item.waktu.strftime("%Y-%m-%d %H:%M:%S") if item.waktu else None,
+            "user_id": item.user_id,
+            "username": item.username,
+            "nama": item.nama,
+            "nik": item.nik,
+            "aktor": f"{item.nama} ({item.nik})" if item.nama and item.nik else (item.nama or item.username or "-"),
+            "aksi": item.aksi,
+            "menu": item.menu,
+            "entitas": item.entitas,
+            "entitas_id": item.entitas_id,
+            "detail": item.detail,
+        }
+        for item in baris
+    ]
+
+
 @router.post("/register-user", status_code=status.HTTP_201_CREATED)
 def buat_user_baru(
     data: RegisterRequest,
     db=Depends(get_db),
-    _user: User = Depends(require_permission("manajemen_user")),
+    current_user: User = Depends(require_permission("manajemen_user")),
 ):
     """Endpoint lama, dipertahankan agar kompatibel dengan pemanggil sebelumnya."""
     try:
@@ -399,10 +549,21 @@ def buat_user_baru(
 
         user_baru = User(
             username=data.username,
+            nama=data.username,
             password_hash=data.password,
             permissions=normalisasi_permissions(data.permissions),
         )
         db.add(user_baru)
+        db.flush()
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "manajemen_user",
+            "users",
+            user_baru.id,
+            f"Membuat pengguna '{data.username}' via endpoint lama",
+        )
         db.commit()
         db.refresh(user_baru)
         return {"message": f"Sukses! User '{data.username}' berhasil dibuat.", "id": user_baru.id}

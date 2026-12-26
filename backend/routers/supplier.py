@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from backend.audit import catat_log
 from backend.database import SessionLocal
 from backend.models import Purchase, Supplier
 from backend.routers.user import require_permission
@@ -22,13 +23,23 @@ def get_suppliers(
 @router.post("/suppliers", status_code=status.HTTP_201_CREATED)
 def create_supplier(
     data: SupplierCreate,
-    _user=Depends(require_permission("supplier")),
+    current_user=Depends(require_permission("supplier")),
 ):
     db = SessionLocal()
     try:
         payload = data.model_dump() if hasattr(data, "model_dump") else data.dict()
         sup = Supplier(**payload)
         db.add(sup)
+        db.flush()
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "supplier",
+            "suppliers",
+            sup.id,
+            f"Tambah supplier '{sup.nama_supplier}'",
+        )
         db.commit()
         db.refresh(sup)
         return {"message": "Supplier berhasil ditambahkan", "id": sup.id}
@@ -45,7 +56,7 @@ def create_supplier(
 @router.delete("/suppliers/{supplier_id}")
 def delete_supplier(
     supplier_id: int,
-    _user=Depends(require_permission("supplier")),
+    current_user=Depends(require_permission("supplier")),
 ):
     db = SessionLocal()
     try:
@@ -63,6 +74,15 @@ def delete_supplier(
             )
 
         db.delete(sup)
+        catat_log(
+            db,
+            current_user,
+            "HAPUS",
+            "supplier",
+            "suppliers",
+            sup.id,
+            f"Hapus supplier '{sup.nama_supplier}'",
+        )
         db.commit()
         return {"message": "Supplier berhasil dihapus"}
     except HTTPException:

@@ -6,7 +6,9 @@ function cetakNotaStruk(idNota, daftarItem, totalBayar, uangTunai = 0, uangKemba
     // Jika elemen kasir ada di struk, isi juga
     const elKasir = document.getElementById('strukKasir');
     if (elKasir) {
-        elKasir.innerText = localStorage.getItem("user_apotek") || "admin";
+        const namaKasir = localStorage.getItem("nama_apotek") || localStorage.getItem("user_apotek") || "admin";
+        const nikKasir = localStorage.getItem("nik_apotek") || "";
+        elKasir.innerText = nikKasir ? `${namaKasir} (${nikKasir})` : namaKasir;
     }
     
     let strukHtml = '';

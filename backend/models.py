@@ -52,6 +52,8 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(50), unique=True, index=True)
+    nama = Column(String(100), nullable=True)
+    nik = Column(String(30), unique=True, nullable=True)
     password_hash = Column(String(255))
     permissions = Column(JSONEncodedDict, default=lambda: {})
     role_id = Column(Integer, ForeignKey("roles.id"), nullable=True)
@@ -65,6 +67,24 @@ class AuthSession(Base):
     token = Column(String(128), unique=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), index=True)
     dibuat_pada = Column(DateTime, default=datetime.now)
+
+
+class AuditLog(Base):
+    """Jejak aktivitas pengguna: siapa (nama + NIK) melakukan apa di menu mana."""
+
+    __tablename__ = "audit_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    waktu = Column(DateTime, default=datetime.now, index=True)
+    user_id = Column(Integer, nullable=True, index=True)
+    username = Column(String(50), nullable=True)
+    nama = Column(String(100), nullable=True)
+    nik = Column(String(30), nullable=True)
+    aksi = Column(String(40), nullable=True)
+    menu = Column(String(40), nullable=True)
+    entitas = Column(String(60), nullable=True)
+    entitas_id = Column(Integer, nullable=True)
+    detail = Column(Text, nullable=True)
 
 
 class Medicine(Base):
@@ -98,7 +118,7 @@ class Sale(Base):
     __tablename__ = "sales"
 
     id = Column(Integer, primary_key=True, index=True)
-    kasir = Column(String(50))
+    kasir = Column(String(120))
     total_item = Column(Integer)
     grand_total = Column(Integer, default=0)
     total_laba = Column(Integer, default=0)
@@ -165,7 +185,7 @@ class Purchase(Base):
     termasuk_ppn = Column(Boolean, default=False)
 
     total_pembayaran = Column(Integer, default=0)
-    user_pembuat = Column(String(50), nullable=True)
+    user_pembuat = Column(String(120), nullable=True)
 
     supplier = relationship("Supplier", back_populates="purchases")
     items = relationship(

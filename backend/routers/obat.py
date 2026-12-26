@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import joinedload
 
+from backend.audit import catat_log
 from backend.database import SessionLocal
 from backend.models import Medicine
 from backend.routers.user import require_permission
@@ -84,7 +85,7 @@ def get_all_medicines(_user=Depends(require_permission("master_obat", "kasir", "
 @router.post("/obat", status_code=status.HTTP_201_CREATED)
 def create_medicine(
     data: MedicineCreate,
-    _user=Depends(require_permission("master_obat")),
+    current_user=Depends(require_permission("master_obat")),
 ):
     db = SessionLocal()
     try:
@@ -99,6 +100,16 @@ def create_medicine(
             is_active=getattr(data, "is_active", True),
         )
         db.add(new_medicine)
+        db.flush()
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "master_obat",
+            "medicines",
+            new_medicine.id,
+            f"Tambah obat '{new_medicine.nama}' (kategori {new_medicine.kategori}, harga jual {new_medicine.harga_jual})",
+        )
         db.commit()
         db.refresh(new_medicine)
         return {"message": "Master obat berhasil ditambahkan", "id": new_medicine.id}
@@ -115,7 +126,7 @@ def create_medicine(
 def update_medicine(
     obat_id: int,
     data: MedicineUpdate,
-    _user=Depends(require_permission("master_obat")),
+    current_user=Depends(require_permission("master_obat")),
 ):
     db = SessionLocal()
     try:
@@ -136,6 +147,15 @@ def update_medicine(
         if getattr(data, "is_active", None) is not None:
             medicine.is_active = data.is_active
 
+        catat_log(
+            db,
+            current_user,
+            "UBAH",
+            "master_obat",
+            "medicines",
+            medicine.id,
+            f"Ubah obat '{medicine.nama}' (kategori {medicine.kategori}, harga jual {medicine.harga_jual}, aktif {medicine.is_active})",
+        )
         db.commit()
         return {"message": "Master obat berhasil diperbarui"}
     except HTTPException:
@@ -150,7 +170,7 @@ def update_medicine(
 @router.delete("/obat/{obat_id}")
 def delete_medicine(
     obat_id: int,
-    _user=Depends(require_permission("master_obat")),
+    current_user=Depends(require_permission("master_obat")),
 ):
     db = SessionLocal()
     try:
@@ -158,6 +178,15 @@ def delete_medicine(
         if not medicine:
             raise HTTPException(status_code=404, detail="Obat tidak ditemukan di master")
 
+        catat_log(
+            db,
+            current_user,
+            "HAPUS",
+            "master_obat",
+            "medicines",
+            medicine.id,
+            f"Hapus obat '{medicine.nama}' (kategori {medicine.kategori})",
+        )
         db.delete(medicine)
         db.commit()
         return {"message": "Master obat berhasil dihapus"}

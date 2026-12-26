@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import String, func
 from sqlalchemy.orm import Session, joinedload
 
+from backend.audit import catat_log, keterangan_beraktor
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine
 from backend.routers.user import get_current_user, require_permission
@@ -55,7 +56,7 @@ def get_riwayat_stok(
 @router.post("/opname", status_code=status.HTTP_200_OK)
 def proses_stok_opname(
     data: OpnameRequest,
-    _user=Depends(require_permission("stok_opname")),
+    current_user=Depends(require_permission("stok_opname")),
 ):
     db = SessionLocal()
     try:
@@ -88,9 +89,21 @@ def proses_stok_opname(
             jenis_transaksi="OPNAME/PENYESUAIAN",
             jumlah=selisih,
             stok_sisa=data.stok_fisik_baru,
-            keterangan=f"Batch {batch.nomor_batch}: {data.keterangan}",
+            keterangan=keterangan_beraktor(
+                f"Batch {batch.nomor_batch}: {data.keterangan}",
+                current_user,
+            ),
         )
         db.add(catatan)
+        catat_log(
+            db,
+            current_user,
+            "UBAH",
+            "stok_opname",
+            "inventory_batches",
+            batch.id,
+            f"Opname batch {batch.nomor_batch}: stok {stok_lama} -> {data.stok_fisik_baru} (selisih {selisih})",
+        )
         db.commit()
 
         return {

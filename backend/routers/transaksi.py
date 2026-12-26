@@ -2,6 +2,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 
+from backend.audit import catat_log, keterangan_beraktor, label_aktor
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, KartuStok, Medicine, Sale, SaleItem
 from backend.routers.user import require_permission
@@ -13,7 +14,7 @@ router = APIRouter(tags=["Transaksi"])
 @router.post("/transaksi", status_code=status.HTTP_201_CREATED)
 def proses_transaksi(
     data: TransaksiKasir,
-    _user=Depends(require_permission("kasir")),
+    current_user=Depends(require_permission("kasir")),
 ):
     db = SessionLocal()
 
@@ -22,8 +23,9 @@ def proses_transaksi(
             raise HTTPException(status_code=400, detail="Keranjang belanja kosong.")
 
         # 1. Buat nota transaksi baru
+        aktor = label_aktor(current_user)
         nota_baru = Sale(
-            kasir=data.kasir,
+            kasir=aktor,
             waktu_transaksi=datetime.now(),
             total_item=0,
             grand_total=0,
@@ -112,7 +114,10 @@ def proses_transaksi(
                     jenis_transaksi="PENJUALAN",
                     jumlah=-qty_diambil,
                     stok_sisa=int(stok_global_sisa if stok_global_sisa is not None else sisa_global_estimasi),
-                    keterangan=f"Penjualan Nota #{nota_baru.id} (Batch: {batch.nomor_batch or batch.id})",
+                    keterangan=keterangan_beraktor(
+                        f"Penjualan Nota #{nota_baru.id} (Batch: {batch.nomor_batch or batch.id})",
+                        current_user,
+                    ),
                 )
                 db.add(catatan_kartu)
 
@@ -136,12 +141,21 @@ def proses_transaksi(
         nota_baru.grand_total = grand_total_transaksi
         nota_baru.total_laba = total_laba_transaksi
 
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "kasir",
+            "sales",
+            nota_baru.id,
+            f"Transaksi nota #{nota_baru.id}: {total_item_dibeli} item, total Rp{grand_total_transaksi:,.0f}",
+        )
         db.commit()
 
         return {
             "message": "Transaksi berhasil",
             "id_nota": nota_baru.id,
-            "kasir": data.kasir,
+            "kasir": aktor,
             "grand_total": grand_total_transaksi,
             "total_laba": total_laba_transaksi,
         }

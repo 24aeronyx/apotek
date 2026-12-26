@@ -65,6 +65,8 @@ async function prosesLogin(event) {
     localStorage.removeItem('token_apotek');
     localStorage.removeItem('role_apotek');
     localStorage.removeItem('permissions_apotek');
+    localStorage.removeItem('nama_apotek');
+    localStorage.removeItem('nik_apotek');
 
     try {
         const response = await fetch(`${window.API_URL}/login`, {
@@ -79,6 +81,8 @@ async function prosesLogin(event) {
             tampilPesan('sukses', '<i class="fa-solid fa-circle-check"></i> Login sukses! Mengalihkan...');
 
             localStorage.setItem('user_apotek', result.username);
+            localStorage.setItem('nama_apotek', result.nama || result.username || '');
+            localStorage.setItem('nik_apotek', result.nik || '');
             localStorage.setItem('token_apotek', result.token || '');
             localStorage.setItem('role_apotek', result.role || '');
             localStorage.setItem(

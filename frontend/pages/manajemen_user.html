@@ -59,9 +59,9 @@
           <tr
             class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           >
-            <th class="w-[22%] px-4 py-3.5">Username</th>
-            <th class="w-[16%] px-4 py-3.5">Role</th>
-            <th class="w-[47%] px-4 py-3.5">Menu Diizinkan</th>
+            <th class="w-[26%] px-4 py-3.5">Nama (NIK) / Username</th>
+            <th class="w-[14%] px-4 py-3.5">Role</th>
+            <th class="w-[45%] px-4 py-3.5">Menu Diizinkan</th>
             <th class="w-[15%] px-4 py-3.5 text-center">Aksi</th>
           </tr>
         </thead>
@@ -121,6 +121,138 @@
       </table>
     </div>
   </section>
+
+  <!-- Card Log Aktivitas -->
+  <section
+    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-bold text-slate-900">Log Aktivitas</h4>
+        <p class="text-xs text-slate-500">
+          Jejak siapa (nama &amp; NIK) melakukan apa di menu mana.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          id="filterCariLog"
+          placeholder="Cari nama / NIK / detail..."
+          class="h-10 w-56 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white"
+        />
+        <select
+          id="filterMenuLog"
+          class="h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white"
+        >
+          <option value="">Semua menu</option>
+          <option value="manajemen_user">manajemen_user</option>
+          <option value="master_obat">master_obat</option>
+          <option value="kasir">kasir</option>
+          <option value="retur">retur</option>
+          <option value="pembelian">pembelian</option>
+          <option value="stok_opname">stok_opname</option>
+          <option value="supplier">supplier</option>
+        </select>
+        <button
+          type="button"
+          onclick="muatLogAktivitas()"
+          class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+        >
+          <i class="fa-solid fa-rotate"></i> Muat Ulang
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <table
+        class="table-master tbl-modern w-full border-collapse text-left text-[13px]"
+        id="tabelLogAktivitas"
+      >
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="w-[18%] px-4 py-3.5">Waktu</th>
+            <th class="w-[22%] px-4 py-3.5">Pelaku</th>
+            <th class="w-[10%] px-4 py-3.5">Aksi</th>
+            <th class="w-[16%] px-4 py-3.5">Menu</th>
+            <th class="w-[34%] px-4 py-3.5">Detail</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-600">
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+              Memuat log aktivitas...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Card Backup Database -->
+  <section
+    class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.22)]"
+  >
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-bold text-slate-900">Backup Database</h4>
+        <p class="text-xs text-slate-500">
+          Backup otomatis harian aktif di server; tombol ini untuk backup manual tambahan.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="btnBackupDatabase"
+        onclick="jalankanBackupDatabase()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+      >
+        <i class="fa-solid fa-database"></i> Backup Sekarang
+      </button>
+    </div>
+
+    <div id="infoBackupBox" class="mb-4 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          Backup Otomatis
+        </p>
+        <p id="infoBackupJadwal" class="mt-1 text-sm font-semibold text-slate-800">-</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          Backup Terakhir
+        </p>
+        <p id="infoBackupTerakhir" class="mt-1 text-sm font-semibold text-slate-800">-</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          Jumlah File
+        </p>
+        <p id="infoBackupJumlah" class="mt-1 text-sm font-semibold text-slate-800">-</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+      <table class="table-master tbl-modern w-full border-collapse text-left text-[13px]" id="tabelBackup">
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="w-[50%] px-4 py-3.5">Nama File</th>
+            <th class="w-[25%] px-4 py-3.5">Waktu</th>
+            <th class="w-[25%] px-4 py-3.5">Ukuran</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-600">
+          <tr>
+            <td colspan="3" class="px-4 py-8 text-center text-slate-400">
+              Memuat daftar backup...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 <!-- Modal Form Tambah/Edit Pengguna -->
 <div
@@ -167,6 +299,42 @@
           placeholder="Contoh: kasir2"
           required
         />
+      </div>
+
+      <div class="form-group">
+        <label
+          for="inputNamaUser"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          Nama Lengkap <span class="text-rose-600">*</span>
+        </label>
+        <input
+          type="text"
+          id="inputNamaUser"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Contoh: Siti Aminah"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label
+          for="inputNikUser"
+          class="mb-1.5 block text-[13px] font-semibold text-slate-700"
+        >
+          NIK <span class="text-rose-600">*</span>
+        </label>
+        <input
+          type="text"
+          id="inputNikUser"
+          inputmode="numeric"
+          class="form-control h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/12"
+          placeholder="Angka 8-20 digit"
+          required
+        />
+        <p class="mt-1.5 text-[11px] text-slate-400">
+          NIK dipakai sebagai identitas pelaku di transaksi &amp; log aktivitas.
+        </p>
       </div>
 
       <div class="form-group">

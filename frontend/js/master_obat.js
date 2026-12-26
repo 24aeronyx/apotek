@@ -188,6 +188,181 @@ function hapusMasterObat(id) {
     setModalMasterVisibility("modalHapus", true);
 }
 
+/* --- Excel: template, export, import (insert-only) --- */
+async function unduhBerkasExcel(url, namaCadangan) {
+    try {
+        const response = await fetch(`${window.API_URL}${url}`);
+        if (!response.ok) {
+            const hasil = await response.json().catch(() => ({}));
+            throw new Error(
+                typeof hasil.detail === "string" ? hasil.detail : `HTTP ${response.status}`,
+            );
+        }
+        const blob = await response.blob();
+        const disposisi = response.headers.get("Content-Disposition") || "";
+        const cocok = /filename="?([^";]+)"?/.exec(disposisi);
+        const namaBerkas = (cocok && cocok[1]) || namaCadangan;
+
+        const urlBlob = URL.createObjectURL(blob);
+        const tautan = document.createElement("a");
+        tautan.href = urlBlob;
+        tautan.download = namaBerkas;
+        document.body.appendChild(tautan);
+        tautan.click();
+        tautan.remove();
+        URL.revokeObjectURL(urlBlob);
+    } catch (error) {
+        tampilkanAlert("Gagal Mengunduh", error.message, "error");
+    }
+}
+
+function unduhTemplateObatExcel() {
+    return unduhBerkasExcel("/obat/template-excel", "template_master_obat.xlsx");
+}
+
+function exportObatExcel() {
+    return unduhBerkasExcel("/obat/export-excel", "master_obat.xlsx");
+}
+
+function bukaModalImportObat() {
+    const inputFile = document.getElementById("inputFileImportObat");
+    if (inputFile) inputFile.value = "";
+    const centang = document.getElementById("centangTambahBaruImport");
+    if (centang) centang.checked = false;
+    const kotak = document.getElementById("hasilPratinjauImport");
+    if (kotak) {
+        kotak.classList.add("hidden");
+        kotak.innerHTML = "";
+    }
+    setModalMasterVisibility("modalImportObat", true);
+}
+
+function tutupModalImportObat() {
+    setModalMasterVisibility("modalImportObat", false);
+}
+
+function ambilFileImportObat() {
+    const inputFile = document.getElementById("inputFileImportObat");
+    if (!inputFile || !inputFile.files || inputFile.files.length === 0) {
+        tampilkanAlert("File Belum Dipilih", "Pilih file Excel (.xlsx) terlebih dahulu.", "error");
+        return null;
+    }
+    return inputFile.files[0];
+}
+
+function kotakHasilImport() {
+    const kotak = document.getElementById("hasilPratinjauImport");
+    if (!kotak) return null;
+    kotak.classList.remove("hidden");
+    return kotak;
+}
+
+async function pratinjauImportObatExcel() {
+    const berkas = ambilFileImportObat();
+    if (!berkas) return;
+
+    const formData = new FormData();
+    formData.append("file", berkas);
+    const kotak = kotakHasilImport();
+    if (kotak) kotak.textContent = "Membaca file Excel...";
+
+    try {
+        const response = await fetch(`${window.API_URL}/obat/import-excel/pratinjau`, {
+            method: "POST",
+            body: formData,
+        });
+        const hasil = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(
+                typeof hasil.detail === "string" ? hasil.detail : `HTTP ${response.status}`,
+            );
+        }
+        if (!kotak) return;
+
+        let html = `
+            <p class="font-semibold text-slate-800">Hasil Pratinjau</p>
+            <ul class="mt-2 space-y-1">
+                <li>Total baris data: <strong>${escMasterHtml(hasil.total_baris)}</strong></li>
+                <li>Master obat saat ini: <strong>${escMasterHtml(hasil.jumlah_obat_awal)}</strong> data</li>
+                <li>Siap diimpor: <strong class="text-emerald-700">${escMasterHtml(hasil.jumlah_siap)}</strong></li>
+                <li>Dilewati (nama sudah ada/ganda): <strong>${escMasterHtml(hasil.jumlah_terlewat)}</strong></li>
+                <li>Error: <strong class="text-rose-600">${escMasterHtml(hasil.jumlah_error)}</strong></li>
+            </ul>
+        `;
+        if (Array.isArray(hasil.error) && hasil.error.length > 0) {
+            html += `<div class="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-rose-700">`;
+            hasil.error.forEach(function (baris) {
+                html += `<div>Baris ${escMasterHtml(baris.baris)} (${escMasterHtml(baris.nama)}): ${escMasterHtml(baris.pesan)}</div>`;
+            });
+            html += `</div>`;
+        }
+        if (Array.isArray(hasil.terlewat) && hasil.terlewat.length > 0) {
+            html += `<div class="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-800">`;
+            hasil.terlewat.forEach(function (baris) {
+                html += `<div>Baris ${escMasterHtml(baris.baris)}: ${escMasterHtml(baris.nama)} &mdash; ${escMasterHtml(baris.alasan)}</div>`;
+            });
+            html += `</div>`;
+        }
+        html += `<p class="mt-2 text-[11.5px] text-slate-400">${escMasterHtml(hasil.pesan || "")}</p>`;
+        kotak.innerHTML = html;
+    } catch (error) {
+        if (kotak) kotak.textContent = `Gagal membaca file: ${error.message}`;
+    }
+}
+
+async function importObatExcel() {
+    const berkas = ambilFileImportObat();
+    if (!berkas) return;
+
+    const centang = document.getElementById("centangTambahBaruImport");
+    const tambahBaru = Boolean(centang && centang.checked);
+    const tombol = document.getElementById("btnImportObat");
+    if (tombol) {
+        tombol.disabled = true;
+        tombol.classList.add("opacity-60");
+    }
+
+    const formData = new FormData();
+    formData.append("file", berkas);
+
+    try {
+        const response = await fetch(
+            `${window.API_URL}/obat/import-excel?tambah_baru=${tambahBaru ? "true" : "false"}`,
+            { method: "POST", body: formData },
+        );
+        const hasil = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            let pesan =
+                typeof hasil.detail === "string" ? hasil.detail : `HTTP ${response.status}`;
+            if (hasil.detail && Array.isArray(hasil.detail.error)) {
+                pesan =
+                    (hasil.detail.message || "Ada baris tidak valid.") +
+                    " " +
+                    hasil.detail.error
+                        .map(function (baris) {
+                            return `Baris ${baris.baris}: ${baris.pesan}`;
+                        })
+                        .join("; ");
+            }
+            throw new Error(pesan);
+        }
+        tutupModalImportObat();
+        tampilkanAlert(
+            "Import Berhasil",
+            `${hasil.jumlah_diimpor} obat baru ditambahkan. ${hasil.jumlah_terlewat} baris dilewati.`,
+            "success",
+        );
+        await muatMasterObat();
+    } catch (error) {
+        tampilkanAlert("Import Gagal", error.message, "error");
+    } finally {
+        if (tombol) {
+            tombol.disabled = false;
+            tombol.classList.remove("opacity-60");
+        }
+    }
+}
+
 function tampilkanAlert(judul, pesan, tipe = "success") {
     document.getElementById("alertTitle").innerText = judul;
     document.getElementById("alertMessage").innerText = pesan;

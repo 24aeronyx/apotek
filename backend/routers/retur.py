@@ -1,6 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from backend.audit import catat_log, keterangan_beraktor, label_aktor
 from backend.database import SessionLocal
 from backend.models import InventoryBatch, ItemReturPenjualan, KartuStok, ReturPenjualan
 from backend.routers.user import require_permission
@@ -12,18 +13,19 @@ router = APIRouter(tags=["Retur"])
 @router.post("/retur-penjualan", status_code=status.HTTP_201_CREATED)
 def buat_retur_penjualan(
     data: ReturPenjualanCreate,
-    _user=Depends(require_permission("retur")),
+    current_user=Depends(require_permission("retur")),
 ):
     db = SessionLocal()
     try:
         waktu_sekarang = datetime.now()
+        aktor = label_aktor(current_user)
 
         # 1. Buat header retur
         retur_baru = ReturPenjualan(
             nomor_faktur_penjualan=data.nomor_faktur_penjualan,
             tanggal_retur=waktu_sekarang,
             alasan=data.alasan,
-            user_penerima=data.user_penerima,
+            user_penerima=aktor,
         )
         db.add(retur_baru)
         db.flush()
@@ -86,10 +88,22 @@ def buat_retur_penjualan(
                     jenis_transaksi="RETUR PENJUALAN",
                     jumlah=item.jumlah,
                     stok_sisa=stok_sisa_terkini,
-                    keterangan=f"Retur dari Faktur {data.nomor_faktur_penjualan} ({data.alasan})",
+                    keterangan=keterangan_beraktor(
+                        f"Retur dari Faktur {data.nomor_faktur_penjualan} ({data.alasan})",
+                        current_user,
+                    ),
                 )
                 db.add(kartu)
 
+        catat_log(
+            db,
+            current_user,
+            "BUAT",
+            "retur",
+            "retur_penjualan",
+            retur_baru.id,
+            f"Retur faktur {data.nomor_faktur_penjualan}: {len(data.items)} item, alasan {data.alasan}",
+        )
         db.commit()
         return {
             "message": "Retur penjualan berhasil diproses dan stok dikembalikan ke sistem.",

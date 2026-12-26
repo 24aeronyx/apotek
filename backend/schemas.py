@@ -110,6 +110,8 @@ class RoleUpdate(BaseModel):
 
 class UserCreate(BaseModel):
     username: str
+    nama: str
+    nik: str
     password: str = Field(..., min_length=3)
     role_id: Optional[int] = None
     permissions: Dict[str, bool] = Field(default_factory=dict)
@@ -117,6 +119,8 @@ class UserCreate(BaseModel):
 
 class UserUpdate(BaseModel):
     username: Optional[str] = None
+    nama: Optional[str] = None
+    nik: Optional[str] = None
     password: Optional[str] = Field(default=None, min_length=3)
     role_id: Optional[int] = None
     permissions: Optional[Dict[str, bool]] = None
